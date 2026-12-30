@@ -1,0 +1,59 @@
+{% extends 'base_seller.html' %}
+{% block title %}Customer Reviews - Buyon Seller Hub{% endblock %}
+{% block content %}
+<div class="bh-section-head" style="flex-wrap:wrap;">
+  <div>
+    <h1 class="bh-section-title"><i class="bi bi-chat-square-quote me-2"></i>Customer Reviews</h1>
+    <p style="margin:3px 0 0; font-size:0.82rem; color:var(--ink-muted);">Respond directly to buyer feedback on your products.</p>
+  </div>
+</div>
+
+<div class="bh-pill-row" style="margin-bottom:18px;">
+  <a href="{% url 'seller_reviews' %}" class="bh-cat-pill {% if filter_mode == 'all' %}active{% endif %}">All Reviews</a>
+  <a href="{% url 'seller_reviews' %}?filter=unreplied" class="bh-cat-pill {% if filter_mode == 'unreplied' %}active{% endif %}">Needs Reply</a>
+  <a href="{% url 'seller_reviews' %}?filter=replied" class="bh-cat-pill {% if filter_mode == 'replied' %}active{% endif %}">Replied</a>
+</div>
+
+{% if reviews %}
+  <div style="display:grid; gap:14px;">
+    {% for rev in reviews %}
+      <article class="bh-glass-panel" style="padding:20px 24px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;">
+          <span class="bh-order-badge" style="background:var(--twilight-deep); color:var(--ink-inverse);">{{ rev.rating }} &#9733;</span>
+          <a href="{% url 'seller_product_edit' rev.product.id %}" style="font-weight:800; color:var(--ink-primary); text-decoration:none;">
+            {{ rev.product.name }}
+          </a>
+          <span style="font-size:0.76rem; color:var(--ink-muted);">by {{ rev.buyer.username }} &middot; {{ rev.created_at|date:"d M Y" }}</span>
+          {% if rev.is_verified_buyer %}
+            <span class="bh-order-badge bh-state-live">Verified Buyer</span>
+          {% endif %}
+          {% if rev.is_hidden %}
+            <span class="bh-order-badge bh-state-hidden">Hidden by Admin</span>
+          {% endif %}
+        </div>
+
+        <p style="margin:0 0 12px; font-size:0.9rem; color:var(--ink-body); line-height:1.55;">
+          {{ rev.comment|default:"(No written comment)" }}
+        </p>
+
+        <form method="post" action="{% url 'seller_reviews' %}" class="bh-seller-form" style="display:grid; gap:8px;">
+          {% csrf_token %}
+          <input type="hidden" name="review_id" value="{{ rev.id }}">
+          <label class="bh-seller-label" style="margin:0;">Your Reply{% if rev.seller_replied_at %} <span style="font-weight:500;">(updated {{ rev.seller_replied_at|date:"d M Y" }})</span>{% endif %}</label>
+          <textarea name="seller_reply" rows="2" placeholder="Write a polite, helpful reply to this buyer...">{{ rev.seller_reply }}</textarea>
+          <div>
+            <button type="submit" class="bh-btn-sm bh-btn-sm-primary" style="padding:8px 16px;">
+              <i class="bi bi-reply-fill"></i>{% if rev.seller_reply %}Update Reply{% else %}Post Reply{% endif %}
+            </button>
+          </div>
+        </form>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="bh-glass-panel p-12 text-center">
+    <i class="bi bi-chat-square-quote" style="font-size:2rem; color:var(--ink-muted);"></i>
+    <p style="font-weight:700; color:var(--ink-primary); margin-top:10px;">No reviews here yet.</p>
+  </div>
+{% endif %}
+{% endblock %}

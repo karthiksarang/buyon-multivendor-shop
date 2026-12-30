@@ -1,0 +1,41 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+{% block title %}Admin Login - Buyon HQ{% endblock %}
+{% block content %}
+<div class="bh-auth-wrap">
+  <div class="bh-glass-panel bh-auth-card bh-reveal is-visible">
+    <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:18px;">
+      <img src="{% static 'images/buyon_logo.png' %}?v=1" alt="Buyon" style="height:40px; width:auto;">
+      <span style="font-size:1.45rem; font-weight:800; color:var(--ink-primary);">Buyon</span>
+      <span class="bh-role-chip bh-admin-chip">HQ Admin</span>
+    </div>
+
+    <h1 style="margin:0; text-align:center; font-size:1.45rem; font-weight:800; color:var(--ink-primary);">Administrator Sign In</h1>
+    <p style="margin:6px 0 22px; text-align:center; font-size:0.84rem; color:var(--ink-muted);">
+      Authorized marketplace administrators only.
+    </p>
+
+    {% if form.non_field_errors %}
+      <div class="bh-alert bh-alert-error" style="margin-bottom:16px;">
+        {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" class="bh-auth-form" style="display:grid; gap:14px;">
+      {% csrf_token %}
+      {% for field in form %}
+        <div>
+          <label for="{{ field.id_for_label }}" class="bh-seller-label">{{ field.label }}</label>
+          {{ field }}
+          {% for err in field.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+
+      <button type="submit" class="bh-btn-twilight" style="margin-top:6px;">
+        <i class="bi bi-shield-lock-fill"></i>
+        <span>Sign In to HQ Admin</span>
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

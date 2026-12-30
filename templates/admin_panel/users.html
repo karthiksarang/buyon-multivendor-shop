@@ -1,0 +1,162 @@
+{% extends 'base_admin.html' %}
+{% block title %}Buyers & Sellers - Buyon HQ Admin{% endblock %}
+{% block content %}
+<div class="bh-section-head" style="flex-wrap:wrap;">
+  <div>
+    <h1 class="bh-section-title"><i class="bi bi-people me-2"></i>Buyers &amp; Sellers</h1>
+    <p style="margin:3px 0 0; font-size:0.82rem; color:var(--ink-muted);">Approve stores, set commission %, or suspend accounts.</p>
+  </div>
+  <form method="get" action="{% url 'admin_users' %}" style="display:flex; gap:8px; align-items:center;">
+    <input type="hidden" name="tab" value="{{ tab }}">
+    {% if status_filter != 'all' %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+    <input type="text" name="q" value="{{ query }}" class="bh-field-input" placeholder="Search name, city, email..." style="width:220px;">
+    <button type="submit" class="bh-btn-sm bh-btn-sm-primary" style="padding:9px 14px;">Search</button>
+  </form>
+</div>
+
+<div class="bh-pill-row" style="margin-bottom:12px;">
+  <a href="{% url 'admin_users' %}?tab=sellers" class="bh-cat-pill {% if tab == 'sellers' %}active{% endif %}">Sellers ({{ sellers_count }})</a>
+  <a href="{% url 'admin_users' %}?tab=buyers" class="bh-cat-pill {% if tab == 'buyers' %}active{% endif %}">Buyers ({{ buyers_count }})</a>
+</div>
+
+{% if tab == 'sellers' %}
+  <div class="bh-pill-row" style="margin-bottom:16px;">
+    <a href="{% url 'admin_users' %}?tab=sellers" class="bh-sub-pill {% if status_filter == 'all' %}active{% endif %}">All</a>
+    <a href="{% url 'admin_users' %}?tab=sellers&status=pending" class="bh-sub-pill {% if status_filter == 'pending' %}active{% endif %}">Pending</a>
+    <a href="{% url 'admin_users' %}?tab=sellers&status=approved" class="bh-sub-pill {% if status_filter == 'approved' %}active{% endif %}">Approved</a>
+    <a href="{% url 'admin_users' %}?tab=sellers&status=disabled" class="bh-sub-pill {% if status_filter == 'disabled' %}active{% endif %}">Disabled</a>
+  </div>
+
+  <div class="bh-glass-panel bh-reveal is-visible" style="padding:12px 20px;">
+    {% if vendor_rows %}
+      <div class="bh-seller-table-wrap">
+        <table class="bh-seller-table">
+          <thead>
+            <tr>
+              <th>Store</th>
+              <th>Contact</th>
+              <th>Products</th>
+              <th>Commission %</th>
+              <th>Status</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in vendor_rows %}
+              {% with v=row.vendor %}
+              <tr>
+                <td>
+                  <strong style="color:var(--ink-primary);">{{ v.store_name }}</strong>
+                  <div style="font-size:0.72rem; color:var(--ink-muted);">@{{ v.user.username }} &middot; {{ v.city }}, {{ v.state }}</div>
+                </td>
+                <td style="font-size:0.76rem;">{{ v.contact_email }}<br><span style="color:var(--ink-muted);">{{ v.contact_phone }}</span></td>
+                <td><strong style="color:var(--ink-primary);">{{ row.product_count }}</strong></td>
+                <td>
+                  <form method="post" action="{% url 'admin_vendor_commission' v.pk %}" class="bh-admin-inline-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <input type="number" step="0.01" min="0" max="100" name="commission_percent" value="{{ v.commission_percent }}" class="bh-admin-mini-input" aria-label="Commission percent">
+                    <button type="submit" class="bh-btn-sm bh-btn-sm-soft">Save</button>
+                  </form>
+                </td>
+                <td>
+                  {% if not v.user.is_active %}
+                    <span class="bh-order-badge bh-state-hidden">Disabled</span>
+                  {% elif v.is_approved %}
+                    <span class="bh-order-badge bh-state-live">Approved</span>
+                  {% else %}
+                    <span class="bh-order-badge bh-state-low">Pending</span>
+                  {% endif %}
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  {% if v.is_approved and v.user.is_active %}
+                    <form method="post" action="{% url 'admin_reject_vendor' v.pk %}" class="inline" onsubmit="return confirm('Disable {{ v.store_name|escapejs }}?');">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button type="submit" class="bh-btn-sm bh-btn-sm-danger">Disable</button>
+                    </form>
+                  {% else %}
+                    <form method="post" action="{% url 'admin_approve_vendor' v.pk %}" class="inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button type="submit" class="bh-btn-sm bh-btn-sm-primary">Approve</button>
+                    </form>
+                    {% if v.user.is_active %}
+                      <form method="post" action="{% url 'admin_reject_vendor' v.pk %}" class="inline" onsubmit="return confirm('Reject {{ v.store_name|escapejs }}?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="bh-btn-sm bh-btn-sm-danger">Reject</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                </td>
+              </tr>
+              {% endwith %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="padding:20px; text-align:center; color:var(--ink-muted); font-size:0.86rem;">No sellers match this filter.</p>
+    {% endif %}
+  </div>
+{% else %}
+  <div class="bh-pill-row" style="margin-bottom:16px;">
+    <a href="{% url 'admin_users' %}?tab=buyers" class="bh-sub-pill {% if status_filter == 'all' %}active{% endif %}">All</a>
+    <a href="{% url 'admin_users' %}?tab=buyers&status=active" class="bh-sub-pill {% if status_filter == 'active' %}active{% endif %}">Active</a>
+    <a href="{% url 'admin_users' %}?tab=buyers&status=disabled" class="bh-sub-pill {% if status_filter == 'disabled' %}active{% endif %}">Disabled</a>
+  </div>
+
+  <div class="bh-glass-panel bh-reveal is-visible" style="padding:12px 20px;">
+    {% if buyer_rows %}
+      <div class="bh-seller-table-wrap">
+        <table class="bh-seller-table">
+          <thead>
+            <tr>
+              <th>Buyer</th>
+              <th>Email</th>
+              <th>Orders</th>
+              <th>Total Spent</th>
+              <th>Status</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in buyer_rows %}
+              {% with b=row.buyer %}
+              <tr>
+                <td>
+                  <strong style="color:var(--ink-primary);">{{ b.username }}</strong>
+                  {% if b.first_name %}<div style="font-size:0.72rem; color:var(--ink-muted);">{{ b.first_name }} {{ b.last_name }}</div>{% endif %}
+                </td>
+                <td style="font-size:0.8rem;">{{ b.email|default:"?" }}</td>
+                <td><strong style="color:var(--ink-primary);">{{ row.order_count }}</strong></td>
+                <td><strong style="color:var(--ink-primary);">&#8377;{{ row.total_spent|floatformat:2 }}</strong></td>
+                <td>
+                  {% if b.is_active %}
+                    <span class="bh-order-badge bh-state-live">Active</span>
+                  {% else %}
+                    <span class="bh-order-badge bh-state-hidden">Disabled</span>
+                  {% endif %}
+                </td>
+                <td style="text-align:right;">
+                  <form method="post" action="{% url 'admin_toggle_buyer' b.pk %}" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="bh-btn-sm {% if b.is_active %}bh-btn-sm-danger{% else %}bh-btn-sm-primary{% endif %}">
+                      {% if b.is_active %}Disable{% else %}Enable{% endif %}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endwith %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="padding:20px; text-align:center; color:var(--ink-muted); font-size:0.86rem;">No buyers found.</p>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

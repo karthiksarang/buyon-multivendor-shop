@@ -1,0 +1,114 @@
+{% extends 'base_admin.html' %}
+{% block title %}Product Moderation - Buyon HQ Admin{% endblock %}
+{% block content %}
+<div class="bh-section-head" style="flex-wrap:wrap;">
+  <div>
+    <h1 class="bh-section-title"><i class="bi bi-box-seam me-2"></i>Product Moderation</h1>
+    <p style="margin:3px 0 0; font-size:0.82rem; color:var(--ink-muted);">Approve, hide, preview, or permanently remove listings across all stores.</p>
+  </div>
+  <form method="get" action="{% url 'admin_products' %}" class="bh-admin-filter-row" style="margin:0;">
+    {% if status_filter != 'all' %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+    <select name="category" class="bh-admin-mini-select" onchange="this.form.submit()">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if selected_cat == cat.id|stringformat:'s' %}selected{% endif %}>
+          {% if cat.parent %}{{ cat.parent.name }} &gt; {% endif %}{{ cat.name }}
+        </option>
+      {% endfor %}
+    </select>
+    <input type="text" name="q" value="{{ query }}" class="bh-field-input" placeholder="Product, seller, brand..." style="width:200px;">
+    <button type="submit" class="bh-btn-sm bh-btn-sm-primary" style="padding:9px 14px;">Filter</button>
+  </form>
+</div>
+
+<div class="bh-pill-row" style="margin-bottom:16px;">
+  <a href="{% url 'admin_products' %}" class="bh-cat-pill {% if status_filter == 'all' %}active{% endif %}">All</a>
+  <a href="{% url 'admin_products' %}?status=approved" class="bh-cat-pill {% if status_filter == 'approved' %}active{% endif %}">Approved</a>
+  <a href="{% url 'admin_products' %}?status=hidden" class="bh-cat-pill {% if status_filter == 'hidden' %}active{% endif %}">Hidden</a>
+  <a href="{% url 'admin_products' %}?status=paused" class="bh-cat-pill {% if status_filter == 'paused' %}active{% endif %}">Seller Paused</a>
+  <a href="{% url 'admin_products' %}?status=seller_inactive" class="bh-cat-pill {% if status_filter == 'seller_inactive' %}active{% endif %}">Seller Inactive</a>
+</div>
+
+<div class="bh-glass-panel bh-reveal is-visible" style="padding:12px 20px;">
+  {% if products %}
+    <div class="bh-seller-table-wrap">
+      <table class="bh-seller-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Seller</th>
+            <th>Price</th>
+            <th>Status</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for product in products %}
+            <tr>
+              <td>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div class="bh-seller-thumb" style="width:46px; height:46px;">
+                    {% if product.primary_image %}
+                      <img src="{{ product.primary_image.image.url }}" alt="{{ product.name }}">
+                    {% else %}
+                      <i class="bi bi-image" style="color:var(--ink-muted);"></i>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <a href="{% url 'product_detail' product.slug %}" target="_blank" style="font-weight:800; color:var(--ink-primary); text-decoration:none;">{{ product.name }}</a>
+                    {% if product.brand %}<div style="font-size:0.7rem; color:var(--ink-muted);">{{ product.brand.name }}</div>{% endif %}
+                  </div>
+                </div>
+              </td>
+              <td style="font-size:0.8rem;">{{ product.category.name|default:"Uncategorised" }}</td>
+              <td style="font-size:0.8rem;">
+                {{ product.vendor.store_name }}
+                {% if not product.vendor.is_approved or not product.vendor.user.is_active %}
+                  <div style="font-size:0.68rem; font-weight:700; color:var(--accent-peach-ink);">Seller not live</div>
+                {% endif %}
+              </td>
+              <td>
+                <strong style="color:var(--ink-primary);">&#8377;{{ product.selling_price }}</strong>
+                <div style="font-size:0.7rem; color:var(--ink-muted); text-decoration:line-through;">MRP &#8377;{{ product.mrp }}</div>
+              </td>
+              <td>
+                {% if not product.is_approved %}
+                  <span class="bh-order-badge bh-state-hidden">Hidden</span>
+                {% elif not product.is_active %}
+                  <span class="bh-order-badge bh-state-paused">Paused</span>
+                {% else %}
+                  <span class="bh-order-badge bh-state-live">Approved</span>
+                {% endif %}
+              </td>
+              <td style="text-align:right; white-space:nowrap;">
+                <a href="{% url 'product_detail' product.slug %}" target="_blank" class="bh-btn-sm bh-btn-sm-ghost" title="Preview"><i class="bi bi-eye"></i></a>
+                {% if product.is_approved %}
+                  <form method="post" action="{% url 'admin_reject_product' product.pk %}" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="bh-btn-sm bh-btn-sm-peach">Hide</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{% url 'admin_approve_product' product.pk %}" class="inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="bh-btn-sm bh-btn-sm-primary">Approve</button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{% url 'admin_delete_product' product.pk %}" class="inline" onsubmit="return confirm('Delete {{ product.name|escapejs }} permanently?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="bh-btn-sm bh-btn-sm-danger" title="Delete permanently"><i class="bi bi-trash3"></i></button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="padding:22px; text-align:center; color:var(--ink-muted); font-size:0.86rem;">No products match these filters.</p>
+  {% endif %}
+</div>
+{% endblock %}

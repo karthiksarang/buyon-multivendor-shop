@@ -1,0 +1,157 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}HQ Admin - Buyon{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'images/buyon_logo.png' %}?v=1">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("bh_theme");
+        if (t === "dark" || t === "light") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="{% static 'css/bazaar_spatial.css' %}?v=10" rel="stylesheet">
+</head>
+<body class="bh-body">
+
+  <!-- Dreamy Sky & Shopping Doodle Backdrop -->
+  <div class="bh-sky-canvas" aria-hidden="true">
+    <div class="bh-cloud bh-cloud-blue"></div>
+    <div class="bh-cloud bh-cloud-lavender"></div>
+    <div class="bh-cloud bh-cloud-peach"></div>
+    <div class="bh-doodles"></div>
+    <div class="bh-spotlight" id="bgSpotlight"></div>
+  </div>
+
+  <!-- Left Floating Vertical Pill Dock (Isolated HQ Admin Navigation) -->
+  <aside class="bh-dock" aria-label="HQ Admin navigation">
+    {% if user.is_authenticated and user.role == 'admin' or user.is_authenticated and user.is_superuser %}
+      <a href="{% url 'admin_dashboard' %}" class="bh-dock-btn {% if admin_nav == 'dashboard' %}is-active{% endif %}" title="Overview Dashboard">
+        <i class="bi bi-speedometer2"></i>
+      </a>
+      <a href="{% url 'admin_users' %}" class="bh-dock-btn {% if admin_nav == 'users' %}is-active{% endif %}" title="Sellers & Buyers">
+        <i class="bi bi-people-fill"></i>
+        {% if admin_pending_vendors %}
+          <span class="bh-dock-badge">{{ admin_pending_vendors }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'admin_catalog_meta' %}" class="bh-dock-btn {% if admin_nav == 'catalog' %}is-active{% endif %}" title="Categories & Brands">
+        <i class="bi bi-tags-fill"></i>
+      </a>
+      <a href="{% url 'admin_products' %}" class="bh-dock-btn {% if admin_nav == 'products' %}is-active{% endif %}" title="Product Moderation">
+        <i class="bi bi-box-seam-fill"></i>
+        {% if admin_hidden_products %}
+          <span class="bh-dock-badge">{{ admin_hidden_products }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'admin_orders' %}" class="bh-dock-btn {% if admin_nav == 'orders' %}is-active{% endif %}" title="Orders & Payments">
+        <i class="bi bi-receipt-cutoff"></i>
+      </a>
+      <a href="{% url 'admin_payouts' %}" class="bh-dock-btn {% if admin_nav == 'payouts' %}is-active{% endif %}" title="Vendor Payouts">
+        <i class="bi bi-wallet2"></i>
+      </a>
+      <a href="{% url 'admin_reviews' %}" class="bh-dock-btn {% if admin_nav == 'reviews' %}is-active{% endif %}" title="Review Moderation">
+        <i class="bi bi-chat-square-quote-fill"></i>
+      </a>
+      <div class="bh-dock-divider"></div>
+    {% else %}
+      <a href="{% url 'admin_login' %}" class="bh-dock-btn is-active" title="HQ Admin Login">
+        <i class="bi bi-shield-lock-fill"></i>
+      </a>
+      <div class="bh-dock-divider"></div>
+    {% endif %}
+
+    <button type="button" class="bh-dock-btn is-theme" id="themeToggle" title="Switch Light Sky / Twilight Dark" aria-label="Toggle color theme">
+      <i class="bi bi-moon-fill" id="themeIcon"></i>
+    </button>
+  </aside>
+
+  <div class="bh-shell">
+    <!-- Top Floating Pill Bar -->
+    <header class="bh-topbar">
+      <a href="{% if user.is_authenticated and user.role == 'admin' or user.is_authenticated and user.is_superuser %}{% url 'admin_dashboard' %}{% else %}{% url 'admin_login' %}{% endif %}" class="bh-pill-brand">
+        <img src="{% static 'images/buyon_logo.png' %}?v=1" alt="Buyon" class="bh-brand-logo">
+        <span>Buyon</span>
+        <span class="bh-role-chip bh-admin-chip">HQ Admin</span>
+      </a>
+
+      {% if user.is_authenticated and user.role == 'admin' or user.is_authenticated and user.is_superuser %}
+        <form method="get" action="{% url 'admin_products' %}" class="bh-seller-nav-search">
+          <i class="bi bi-search" style="color:var(--ink-muted); font-size:0.86rem;"></i>
+          <input
+            type="text"
+            name="q"
+            class="bh-bare-input"
+            value="{% if admin_nav == 'products' %}{{ query|default:'' }}{% endif %}"
+            placeholder="Search products, sellers or brands..."
+          >
+          <button type="submit" class="bh-search-go" style="width:32px; height:32px;" aria-label="Search products">
+            <i class="bi bi-arrow-right"></i>
+          </button>
+        </form>
+      {% endif %}
+
+      <div class="bh-top-actions">
+        {% if user.is_authenticated and user.role == 'admin' or user.is_authenticated and user.is_superuser %}
+          <a href="{% url 'admin_users' %}?status=pending" class="bh-pill-action" title="Pending seller approvals">
+            <i class="bi bi-shop"></i>
+            <span>Approvals</span>
+            {% if admin_pending_vendors %}
+              <span class="bh-nav-badge">{{ admin_pending_vendors }}</span>
+            {% endif %}
+          </a>
+          <span class="bh-pill-action" style="cursor:default;">
+            <i class="bi bi-shield-check"></i>
+            <span>{{ user.username }}</span>
+          </span>
+          <form method="post" action="{% url 'admin_logout' %}" class="inline">
+            {% csrf_token %}
+            <button type="submit" class="bh-pill-logout" title="Logout from HQ Admin" aria-label="Logout">
+              <i class="bi bi-box-arrow-right"></i>
+            </button>
+          </form>
+        {% else %}
+          <a href="{% url 'admin_login' %}" class="bh-pill-action bh-pill-action-dark">
+            <i class="bi bi-shield-lock"></i>
+            <span>Admin Login</span>
+          </a>
+        {% endif %}
+      </div>
+    </header>
+
+    {% if messages %}
+      <div style="max-width:1280px; width:100%; margin:0 auto 10px; padding:0 24px;" class="space-y-2">
+        {% for message in messages %}
+          <div class="bh-alert {% if message.tags == 'error' %}bh-alert-error{% elif message.tags == 'success' %}bh-alert-success{% elif message.tags == 'warning' %}bh-alert-warning{% else %}bh-alert-info{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <main class="bh-main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bh-footer">
+      <div class="bh-footer-inner">
+        <span><strong style="color:var(--ink-primary);">Buyon HQ Admin</strong> &middot; Marketplace Control Center</span>
+        <span>Powder Blue &middot; Soft Lavender White &middot; Warm Sunset Peach</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="{% static 'js/spatial.js' %}?v=2"></script>
+</body>
+</html>

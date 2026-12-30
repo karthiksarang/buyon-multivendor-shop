@@ -1,0 +1,49 @@
+{% extends 'base_seller.html' %}
+{% load static %}
+{% block title %}Register Your Store - Buyon Seller Hub{% endblock %}
+{% block content %}
+<div class="bh-auth-wrap" style="max-width:620px;">
+  <div class="bh-glass-panel bh-auth-card bh-reveal is-visible">
+    <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:16px;">
+      <img src="{% static 'images/buyon_logo.png' %}?v=1" alt="Buyon" style="height:38px; width:auto;">
+      <span style="font-size:1.35rem; font-weight:800; color:var(--ink-primary);">Buyon</span>
+      <span class="bh-role-chip">Seller</span>
+    </div>
+
+    <h1 style="margin:0; text-align:center; font-size:1.45rem; font-weight:800; color:var(--ink-primary);">Open Your Seller Store</h1>
+    <p style="margin:6px 0 22px; text-align:center; font-size:0.84rem; color:var(--ink-muted);">
+      Submit your store details below. Once HQ Admin approves your account, you can start listing products.
+    </p>
+
+    {% if form.non_field_errors %}
+      <div class="bh-alert bh-alert-error" style="margin-bottom:16px;">
+        {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" class="bh-auth-form bh-seller-two-col">
+      {% csrf_token %}
+      {% for field in form %}
+        <div {% if 'address' in field.name or 'description' in field.name %}style="grid-column:1 / -1;"{% endif %}>
+          <label for="{{ field.id_for_label }}" class="bh-seller-label">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<p class="bh-field-help">{{ field.help_text }}</p>{% endif %}
+          {% for err in field.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+
+      <div style="grid-column:1 / -1; margin-top:8px;">
+        <button type="submit" class="bh-btn-twilight">
+          <i class="bi bi-shop"></i>
+          <span>Create Seller Account</span>
+        </button>
+      </div>
+    </form>
+
+    <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-subtle); text-align:center; font-size:0.82rem; color:var(--ink-muted);">
+      Already have a seller account?
+      <a href="{% url 'seller_login' %}" style="font-weight:700; color:var(--accent-blue-ink); text-decoration:none;">Sign in &rarr;</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

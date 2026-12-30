@@ -1,0 +1,146 @@
+{% extends 'base_admin.html' %}
+{% block title %}Vendor Payouts - Buyon HQ Admin{% endblock %}
+{% block content %}
+<div class="bh-section-head">
+  <div>
+    <h1 class="bh-section-title"><i class="bi bi-wallet2 me-2"></i>Vendor Payouts</h1>
+    <p style="margin:3px 0 0; font-size:0.82rem; color:var(--ink-muted);">Track delivered net earnings, platform commission, and seller payout transfers.</p>
+  </div>
+</div>
+
+<div class="bh-seller-kpi-grid" style="grid-template-columns:repeat(3, minmax(0, 1fr));">
+  <div class="bh-kpi-card">
+    <span class="bh-kpi-label">Platform Commission</span>
+    <p class="bh-kpi-value">&#8377;{{ total_commission|floatformat:2 }}</p>
+    <p class="bh-kpi-hint">From delivered orders</p>
+  </div>
+  <div class="bh-kpi-card">
+    <span class="bh-kpi-label">Payable to Sellers</span>
+    <p class="bh-kpi-value">&#8377;{{ total_available|floatformat:2 }}</p>
+    <p class="bh-kpi-hint">Unpaid delivered balance</p>
+  </div>
+  <div class="bh-kpi-card">
+    <span class="bh-kpi-label">Total Paid Out</span>
+    <p class="bh-kpi-value">&#8377;{{ total_paid|floatformat:2 }}</p>
+    <p class="bh-kpi-hint">Settled transfers</p>
+  </div>
+</div>
+
+<div class="bh-seller-split">
+  <section class="bh-glass-panel" style="padding:22px 24px;">
+    <h2 class="bh-section-title" style="font-size:1.05rem; margin-bottom:12px;">Seller Earnings Ledger</h2>
+    <div class="bh-seller-table-wrap">
+      <table class="bh-seller-table" style="min-width:520px;">
+        <thead>
+          <tr>
+            <th>Store</th>
+            <th>Delivered Net</th>
+            <th>Paid</th>
+            <th>Pending</th>
+            <th>Available</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in ledger %}
+            <tr>
+              <td>
+                <strong style="color:var(--ink-primary);">{{ row.vendor.store_name }}</strong>
+                <div style="font-size:0.7rem; color:var(--ink-muted);">{{ row.delivered_orders }} delivered &middot; {{ row.vendor.commission_percent }}% comm</div>
+              </td>
+              <td>&#8377;{{ row.delivered_net|floatformat:2 }}</td>
+              <td>&#8377;{{ row.paid_out|floatformat:2 }}</td>
+              <td>&#8377;{{ row.pending_out|floatformat:2 }}</td>
+              <td style="font-weight:800; color:var(--accent-blue-ink);">&#8377;{{ row.available_balance|floatformat:2 }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" style="text-align:center; color:var(--ink-muted);">No seller stores found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bh-glass-panel" style="padding:22px 24px;">
+    <h2 class="bh-section-title" style="font-size:1.05rem; margin-bottom:12px;">Record New Payout</h2>
+    <form method="post" action="{% url 'admin_payout_create' %}" class="bh-seller-form" style="display:grid; gap:12px;">
+      {% csrf_token %}
+      <div>
+        <label class="bh-seller-label" for="{{ payout_form.vendor.id_for_label }}">Seller *</label>
+        {{ payout_form.vendor }}
+      </div>
+      <div class="bh-seller-two-col">
+        <div>
+          <label class="bh-seller-label" for="{{ payout_form.amount.id_for_label }}">Amount (&#8377;) *</label>
+          {{ payout_form.amount }}
+        </div>
+        <div>
+          <label class="bh-seller-label" for="{{ payout_form.status.id_for_label }}">Status</label>
+          {{ payout_form.status }}
+        </div>
+      </div>
+      <div>
+        <label class="bh-seller-label" for="{{ payout_form.reference_id.id_for_label }}">Reference / UTR</label>
+        {{ payout_form.reference_id }}
+      </div>
+      <button type="submit" class="bh-btn-twilight" style="width:auto; padding:11px 22px;">
+        <i class="bi bi-check2-circle"></i>Save Payout Record
+      </button>
+    </form>
+  </section>
+</div>
+
+<section class="bh-glass-panel" style="padding:22px 24px; margin-top:20px;">
+  <div class="bh-section-head" style="flex-wrap:wrap;">
+    <h2 class="bh-section-title" style="font-size:1.05rem;">Payout History</h2>
+    <div style="display:flex; gap:6px;">
+      <a href="{% url 'admin_payouts' %}" class="bh-sub-pill {% if status_filter == 'all' %}active{% endif %}">All</a>
+      <a href="{% url 'admin_payouts' %}?status=pending" class="bh-sub-pill {% if status_filter == 'pending' %}active{% endif %}">Pending</a>
+      <a href="{% url 'admin_payouts' %}?status=paid" class="bh-sub-pill {% if status_filter == 'paid' %}active{% endif %}">Paid</a>
+    </div>
+  </div>
+  {% if payouts %}
+    <div class="bh-seller-table-wrap">
+      <table class="bh-seller-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Store</th>
+            <th>Amount</th>
+            <th>Reference</th>
+            <th>Status</th>
+            <th style="text-align:right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pay in payouts %}
+            <tr>
+              <td><strong>#{{ pay.id }}</strong><div style="font-size:0.7rem; color:var(--ink-muted);">{{ pay.created_at|date:"d M Y" }}</div></td>
+              <td>{{ pay.vendor.store_name }}</td>
+              <td style="font-weight:800; color:var(--ink-primary);">&#8377;{{ pay.amount }}</td>
+              <td style="font-size:0.78rem; color:var(--ink-muted);">{{ pay.reference_id|default:"?" }}</td>
+              <td><span class="bh-order-badge {% if pay.status == 'paid' %}bh-state-live{% else %}bh-state-low{% endif %}">{{ pay.get_status_display }}</span></td>
+              <td style="text-align:right; white-space:nowrap;">
+                {% if pay.status != 'paid' %}
+                  <form method="post" action="{% url 'admin_payout_paid' pay.pk %}" class="bh-admin-inline-form">
+                    {% csrf_token %}
+                    <input type="text" name="reference_id" placeholder="UTR / Ref" class="bh-admin-mini-input" style="width:110px;">
+                    <button type="submit" class="bh-btn-sm bh-btn-sm-primary">Mark Paid</button>
+                  </form>
+                  <form method="post" action="{% url 'admin_payout_delete' pay.pk %}" class="inline" onsubmit="return confirm('Delete pending payout #{{ pay.id }}?');">
+                    {% csrf_token %}
+                    <button type="submit" class="bh-btn-sm bh-btn-sm-danger"><i class="bi bi-trash3"></i></button>
+                  </form>
+                {% else %}
+                  <span style="font-size:0.72rem; color:var(--ink-muted);">{% if pay.paid_at %}Paid {{ pay.paid_at|date:"d M" }}{% else %}Settled{% endif %}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="margin:0; font-size:0.84rem; color:var(--ink-muted);">No payout records yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

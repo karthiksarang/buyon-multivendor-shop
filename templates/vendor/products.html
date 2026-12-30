@@ -1,0 +1,131 @@
+{% extends 'base_seller.html' %}
+{% block title %}My Products - Buyon Seller Hub{% endblock %}
+{% block content %}
+<div class="bh-section-head" style="flex-wrap:wrap;">
+  <div>
+    <h1 class="bh-section-title"><i class="bi bi-box-seam me-2"></i>My Products</h1>
+    <p style="margin:3px 0 0; font-size:0.82rem; color:var(--ink-muted);">Update prices, stock, variants, specs, and product photos anytime.</p>
+  </div>
+  <a href="{% url 'seller_product_add' %}" class="bh-pill-action bh-pill-action-dark">
+    <i class="bi bi-plus-lg"></i>Add New Product
+  </a>
+</div>
+
+<div class="bh-pill-row" style="margin-bottom:18px;">
+  <a href="{% url 'seller_products' %}{% if query %}?q={{ query|urlencode }}{% endif %}" class="bh-cat-pill {% if status_filter == 'all' %}active{% endif %}">All Products</a>
+  <a href="{% url 'seller_products' %}?status=live{% if query %}&q={{ query|urlencode }}{% endif %}" class="bh-cat-pill {% if status_filter == 'live' %}active{% endif %}">Live</a>
+  <a href="{% url 'seller_products' %}?status=paused{% if query %}&q={{ query|urlencode }}{% endif %}" class="bh-cat-pill {% if status_filter == 'paused' %}active{% endif %}">Paused</a>
+  <a href="{% url 'seller_products' %}?status=low_stock{% if query %}&q={{ query|urlencode }}{% endif %}" class="bh-cat-pill {% if status_filter == 'low_stock' %}active{% endif %}">Low Stock</a>
+  <a href="{% url 'seller_products' %}?status=hidden{% if query %}&q={{ query|urlencode }}{% endif %}" class="bh-cat-pill {% if status_filter == 'hidden' %}active{% endif %}">Admin Hidden</a>
+</div>
+
+{% if query %}
+  <div class="bh-glass-panel bh-filter-bar">
+    <span>Showing <strong>{{ product_rows|length }}</strong> result{{ product_rows|length|pluralize }} for <strong>"{{ query }}"</strong></span>
+    <a href="{% url 'seller_products' %}" style="font-size:0.78rem; font-weight:700; color:var(--accent-peach-ink); text-decoration:none;">Clear search</a>
+  </div>
+{% endif %}
+
+{% if product_rows %}
+  <div class="bh-glass-panel bh-reveal is-visible" style="padding:12px 20px;">
+    <div class="bh-seller-table-wrap">
+      <table class="bh-seller-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Price &amp; PI</th>
+            <th>Stock</th>
+            <th>Status</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in product_rows %}
+            {% with p=row.obj %}
+            <tr>
+              <td>
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <div class="bh-seller-thumb">
+                    {% if p.primary_image %}
+                      <img src="{{ p.primary_image.image.url }}" alt="{{ p.name }}">
+                    {% else %}
+                      <i class="bi bi-image" style="color:var(--ink-muted);"></i>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <a href="{% url 'seller_product_edit' p.id %}" style="font-weight:800; color:var(--ink-primary); text-decoration:none;">
+                      {{ p.name }}
+                    </a>
+                    <div style="font-size:0.72rem; color:var(--ink-muted);">
+                      {% if p.brand %}{{ p.brand.name }} &middot; {% endif %}{{ p.category.name }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <strong style="color:var(--ink-primary);">&#8377;{{ p.selling_price }}</strong>
+                {% if p.discount_percent %}
+                  <span style="font-size:0.72rem; color:var(--ink-muted); text-decoration:line-through;">&#8377;{{ p.mrp }}</span>
+                  <div style="font-size:0.7rem; font-weight:700; color:var(--accent-peach-ink);">{{ p.discount_percent }}% off</div>
+                {% endif %}
+                {% if row.price_index %}
+                  <div style="font-size:0.7rem; color:var(--accent-blue-ink); font-weight:700;">PI {{ row.price_index.index }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <span class="bh-order-badge {% if row.is_low %}bh-state-low{% else %}bh-state-live{% endif %}">
+                  {{ row.total_stock }} units
+                </span>
+                <div style="font-size:0.7rem; color:var(--ink-muted); margin-top:3px;">
+                  {{ row.variant_count }} variant{{ row.variant_count|pluralize }}
+                </div>
+              </td>
+              <td>
+                {% if not p.is_approved %}
+                  <span class="bh-order-badge bh-state-hidden">Admin Hidden</span>
+                {% elif p.is_active %}
+                  <span class="bh-order-badge bh-state-live">Live</span>
+                {% else %}
+                  <span class="bh-order-badge bh-state-paused">Paused</span>
+                {% endif %}
+              </td>
+              <td style="text-align:right;">
+                <div style="display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                  <a href="{% url 'product_detail' p.slug %}" target="_blank" class="bh-btn-sm bh-btn-sm-ghost" title="Preview on storefront">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                  <a href="{% url 'seller_product_edit' p.id %}" class="bh-btn-sm bh-btn-sm-primary">
+                    <i class="bi bi-pencil-square"></i>Edit
+                  </a>
+                  <form method="post" action="{% url 'seller_product_toggle' p.id %}" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="bh-btn-sm {% if p.is_active %}bh-btn-sm-peach{% else %}bh-btn-sm-soft{% endif %}">
+                      {% if p.is_active %}Pause{% else %}Activate{% endif %}
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'seller_product_delete' p.id %}" style="margin:0;" onsubmit="return confirm('Delete {{ p.name|escapejs }} permanently?');">
+                    {% csrf_token %}
+                    <button type="submit" class="bh-btn-sm bh-btn-sm-danger" title="Delete product">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="bh-glass-panel p-12 text-center">
+    <i class="bi bi-box-seam" style="font-size:2rem; color:var(--ink-muted);"></i>
+    <p style="font-weight:700; color:var(--ink-primary); margin-top:10px;">No products found for this filter.</p>
+    <a href="{% url 'seller_product_add' %}" class="bh-pill-action bh-pill-action-dark" style="margin-top:14px;">
+      <i class="bi bi-plus-lg"></i>Add Your First Product
+    </a>
+  </div>
+{% endif %}
+{% endblock %}

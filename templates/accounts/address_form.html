@@ -1,0 +1,31 @@
+{% extends 'base_buyer.html' %}
+{% block title %}{{ mode }} Address - Buyon{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+  <h2 class="text-xl font-bold text-gray-900">{{ mode }} Delivery Address</h2>
+
+  <form method="post" class="mt-5 space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+      {% if field.field.widget.input_type == 'checkbox' %}
+        <label class="flex items-center gap-2 text-sm text-gray-700">
+          {{ field }}
+          <span>{{ field.label }}</span>
+        </label>
+      {% else %}
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<p class="text-xs text-red-600 mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+        </div>
+      {% endif %}
+    {% endfor %}
+    <div class="flex items-center gap-3 pt-2">
+      <button type="submit" class="bg-[#febd69] hover:bg-[#f3a847] text-[#131921] font-semibold px-5 py-2.5 rounded-md text-sm">
+        Save Address
+      </button>
+      <a href="{% url 'buyer_addresses' %}" class="text-sm text-gray-600 hover:text-gray-900 font-medium">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

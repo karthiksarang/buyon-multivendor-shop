@@ -1,0 +1,47 @@
+{% extends 'base_seller.html' %}
+{% load static %}
+{% block title %}Seller Sign In - Buyon{% endblock %}
+{% block content %}
+<div class="bh-auth-wrap">
+  <div class="bh-glass-panel bh-auth-card bh-reveal is-visible">
+    <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:18px;">
+      <img src="{% static 'images/buyon_logo.png' %}?v=1" alt="Buyon" style="height:40px; width:auto;">
+      <span style="font-size:1.45rem; font-weight:800; color:var(--ink-primary);">Buyon</span>
+      <span class="bh-role-chip">Seller</span>
+    </div>
+
+    <h1 style="margin:0; text-align:center; font-size:1.45rem; font-weight:800; color:var(--ink-primary);">Welcome Back</h1>
+    <p style="margin:6px 0 22px; text-align:center; font-size:0.84rem; color:var(--ink-muted);">
+      Sign in to manage your products, prices, stock, and incoming orders.
+    </p>
+
+    {% if form.non_field_errors %}
+      <div class="bh-alert bh-alert-error" style="margin-bottom:16px;">
+        {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" class="bh-auth-form" style="display:grid; gap:14px;">
+      {% csrf_token %}
+      {% for field in form %}
+        <div>
+          <label for="{{ field.id_for_label }}" class="bh-seller-label">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<p class="bh-field-help">{{ field.help_text }}</p>{% endif %}
+          {% for err in field.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+        </div>
+      {% endfor %}
+
+      <button type="submit" class="bh-btn-twilight" style="margin-top:6px;">
+        <i class="bi bi-box-arrow-in-right"></i>
+        <span>Sign In to Seller Hub</span>
+      </button>
+    </form>
+
+    <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-subtle); text-align:center; font-size:0.82rem; color:var(--ink-muted);">
+      New seller on Buyon?
+      <a href="{% url 'seller_register' %}" style="font-weight:700; color:var(--accent-blue-ink); text-decoration:none;">Register your store &rarr;</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

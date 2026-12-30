@@ -1,0 +1,91 @@
+{% extends 'base_seller.html' %}
+{% block title %}Earnings & Payouts - Buyon Seller Hub{% endblock %}
+{% block content %}
+<div class="bh-section-head">
+  <div>
+    <h1 class="bh-section-title"><i class="bi bi-wallet2 me-2"></i>Earnings &amp; Payouts</h1>
+    <p style="margin:3px 0 0; font-size:0.82rem; color:var(--ink-muted);">Current platform commission rate: <strong>{{ profile.commission_percent }}%</strong> per shipment.</p>
+  </div>
+</div>
+
+<div class="bh-seller-kpi-grid" style="grid-template-columns:repeat(4, minmax(0, 1fr));">
+  <div class="bh-kpi-card">
+    <span class="bh-kpi-label">Gross Delivered</span>
+    <p class="bh-kpi-value">&#8377;{{ gross_delivered|floatformat:2 }}</p>
+    <p class="bh-kpi-hint">Before commission</p>
+  </div>
+  <div class="bh-kpi-card">
+    <span class="bh-kpi-label">Net Delivered</span>
+    <p class="bh-kpi-value">&#8377;{{ net_delivered|floatformat:2 }}</p>
+    <p class="bh-kpi-hint">Comm: -&#8377;{{ comm_delivered|floatformat:2 }}</p>
+  </div>
+  <div class="bh-kpi-card">
+    <span class="bh-kpi-label">In Pipeline</span>
+    <p class="bh-kpi-value">&#8377;{{ pipeline_net|floatformat:2 }}</p>
+    <p class="bh-kpi-hint">Accepted / Packed / Shipped</p>
+  </div>
+  <div class="bh-kpi-card">
+    <span class="bh-kpi-label">Available Balance</span>
+    <p class="bh-kpi-value">&#8377;{{ available_balance|floatformat:2 }}</p>
+    <p class="bh-kpi-hint">Paid out: &#8377;{{ paid_total|floatformat:2 }}</p>
+  </div>
+</div>
+
+<div class="bh-seller-split">
+  <section class="bh-glass-panel" style="padding:22px 24px;">
+    <h2 class="bh-section-title" style="font-size:1.05rem; margin-bottom:12px;">Delivered Shipments</h2>
+    {% if delivered_orders %}
+      <div class="bh-seller-table-wrap">
+        <table class="bh-seller-table" style="min-width:480px;">
+          <thead>
+            <tr>
+              <th>Shipment</th>
+              <th>Subtotal</th>
+              <th>Commission</th>
+              <th>Net</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for so in delivered_orders %}
+              <tr>
+                <td>
+                  <a href="{% url 'seller_order_detail' so.id %}" style="font-weight:800; color:var(--ink-primary); text-decoration:none;">#{{ so.id }}</a>
+                  <div style="font-size:0.7rem; color:var(--ink-muted);">{% if so.delivered_at %}{{ so.delivered_at|date:"d M Y" }}{% else %}{{ so.created_at|date:"d M Y" }}{% endif %}</div>
+                </td>
+                <td>&#8377;{{ so.subtotal }}</td>
+                <td style="color:var(--accent-peach-ink);">-&#8377;{{ so.commission_amount }}</td>
+                <td style="font-weight:800; color:var(--ink-primary);">&#8377;{{ so.vendor_earning }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="margin:0; font-size:0.85rem; color:var(--ink-muted);">No delivered orders yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="bh-glass-panel" style="padding:22px 24px;">
+    <h2 class="bh-section-title" style="font-size:1.05rem; margin-bottom:12px;">Payout Records</h2>
+    {% if payouts %}
+      <div style="display:grid; gap:10px;">
+        {% for pay in payouts %}
+          <div style="padding:12px 14px; border-radius:16px; background:var(--bg-glass-soft); border:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div>
+              <strong style="color:var(--ink-primary);">&#8377;{{ pay.amount }}</strong>
+              <div style="font-size:0.72rem; color:var(--ink-muted);">
+                {{ pay.created_at|date:"d M Y" }}{% if pay.reference_id %} &middot; Ref: {{ pay.reference_id }}{% endif %}
+              </div>
+            </div>
+            <span class="bh-order-badge {% if pay.status == 'paid' %}bh-state-live{% else %}bh-state-low{% endif %}">
+              {{ pay.get_status_display }}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="margin:0; font-size:0.85rem; color:var(--ink-muted);">No payout transfers recorded by HQ Admin yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

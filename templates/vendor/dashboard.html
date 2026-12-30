@@ -1,0 +1,213 @@
+{% extends 'base_seller.html' %}
+{% block title %}{{ profile.store_name }} - Buyon Seller Hub{% endblock %}
+{% block content %}
+
+<section class="bh-seller-hero bh-reveal is-visible">
+  <div style="position:relative; z-index:2; display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+    {% if profile.logo %}
+      <img src="{{ profile.logo.url }}" alt="{{ profile.store_name }}" style="width:62px; height:62px; border-radius:18px; object-fit:cover; background:#FFFFFF; border:2px solid rgba(255,255,255,0.9); box-shadow:var(--shadow-sm);">
+    {% else %}
+      <div style="width:62px; height:62px; border-radius:18px; background:rgba(255,255,255,0.86); color:#25223D; display:flex; align-items:center; justify-content:center; font-size:1.6rem; font-weight:800; box-shadow:var(--shadow-sm);">
+        {{ profile.store_name|slice:":1"|upper }}
+      </div>
+    {% endif %}
+    <div>
+      <span class="bh-hero-eyebrow" style="margin-bottom:6px;">Verified Seller Hub</span>
+      <h1 class="bh-seller-hero-title">{{ profile.store_name }}</h1>
+      <p class="bh-seller-hero-sub">
+        {{ profile.city }}, {{ profile.state }} &middot; Platform commission: <strong>{{ profile.commission_percent }}%</strong>
+      </p>
+    </div>
+  </div>
+
+  <div class="bh-seller-hero-actions">
+    <a href="{% url 'seller_product_add' %}" class="bh-pill-action bh-pill-action-dark">
+      <i class="bi bi-plus-circle-fill"></i>Add Product
+    </a>
+    <a href="{% url 'seller_orders' %}" class="bh-pill-action">
+      <i class="bi bi-receipt"></i>Orders{% if pending_orders %} ({{ pending_orders }}){% endif %}
+    </a>
+    <a href="{% url 'seller_settings' %}" class="bh-pill-action">
+      <i class="bi bi-gear"></i>Store Settings
+    </a>
+  </div>
+</section>
+
+<!-- Clickable KPI Cards -->
+<div class="bh-seller-kpi-grid bh-reveal is-visible">
+  <a href="{% url 'seller_products' %}" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Total Products</span>
+      <span class="bh-kpi-icon"><i class="bi bi-box-seam"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ total_products }}</p>
+    <p class="bh-kpi-hint">Manage catalog &rarr;</p>
+  </a>
+
+  <a href="{% url 'seller_products' %}?status=live" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Live Listings</span>
+      <span class="bh-kpi-icon"><i class="bi bi-broadcast"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ active_products }}</p>
+    <p class="bh-kpi-hint">Visible to buyers &rarr;</p>
+  </a>
+
+  <a href="{% url 'seller_products' %}?status=low_stock" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Low Stock</span>
+      <span class="bh-kpi-icon is-peach"><i class="bi bi-exclamation-triangle"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ low_stock_count }}</p>
+    <p class="bh-kpi-hint">Restock soon &rarr;</p>
+  </a>
+
+  <a href="{% url 'seller_orders' %}?status=pending" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Pending Orders</span>
+      <span class="bh-kpi-icon is-peach"><i class="bi bi-clock-history"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ pending_orders }}</p>
+    <p class="bh-kpi-hint">Needs action &rarr;</p>
+  </a>
+
+  <a href="{% url 'seller_payouts' %}" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Net Earnings</span>
+      <span class="bh-kpi-icon"><i class="bi bi-wallet2"></i></span>
+    </div>
+    <p class="bh-kpi-value">&#8377;{{ total_earnings|floatformat:0 }}</p>
+    <p class="bh-kpi-hint">Delivered orders &rarr;</p>
+  </a>
+</div>
+
+<div class="bh-seller-split">
+  <!-- Recent Incoming Orders -->
+  <section class="bh-glass-panel bh-reveal" style="padding:22px 24px;">
+    <div class="bh-section-head">
+      <h2 class="bh-section-title" style="font-size:1.15rem;">Recent Incoming Orders</h2>
+      <a href="{% url 'seller_orders' %}" style="font-size:0.78rem; font-weight:700; color:var(--accent-blue-ink); text-decoration:none;">
+        View all &rarr;
+      </a>
+    </div>
+
+    {% if recent_suborders %}
+      <div class="bh-seller-table-wrap">
+        <table class="bh-seller-table">
+          <thead>
+            <tr>
+              <th>Shipment</th>
+              <th>Buyer</th>
+              <th>Your Earning</th>
+              <th>Status</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for so in recent_suborders %}
+              <tr>
+                <td>
+                  <a href="{% url 'seller_order_detail' so.id %}" style="font-weight:800; color:var(--ink-primary); text-decoration:none;">
+                    #{{ so.id }}
+                  </a>
+                  <div style="font-size:0.72rem; color:var(--ink-muted);">Order #{{ so.order_id }} &middot; {{ so.created_at|date:"d M" }}</div>
+                </td>
+                <td>
+                  <strong style="color:var(--ink-primary);">{{ so.order.shipping_full_name }}</strong>
+                  <div style="font-size:0.72rem; color:var(--ink-muted);">{{ so.order.shipping_city }}</div>
+                </td>
+                <td>
+                  <strong style="color:var(--ink-primary);">&#8377;{{ so.vendor_earning }}</strong>
+                  <div style="font-size:0.7rem; color:var(--ink-muted);">Sub &#8377;{{ so.subtotal }}</div>
+                </td>
+                <td>
+                  <span class="bh-order-badge bh-status-{{ so.status }}">{{ so.get_status_display }}</span>
+                </td>
+                <td style="text-align:right;">
+                  <div style="display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                    {% if so.status == 'pending' %}
+                      <form method="post" action="{% url 'seller_order_status' so.id %}" style="margin:0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="accepted">
+                        <input type="hidden" name="next" value="{% url 'seller_dashboard' %}">
+                        <button type="submit" class="bh-btn-sm bh-btn-sm-primary">Accept</button>
+                      </form>
+                      <form method="post" action="{% url 'seller_order_status' so.id %}" style="margin:0;" onsubmit="return confirm('Reject Shipment #{{ so.id }} and restore stock?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="rejected">
+                        <input type="hidden" name="next" value="{% url 'seller_dashboard' %}">
+                        <button type="submit" class="bh-btn-sm bh-btn-sm-danger">Reject</button>
+                      </form>
+                    {% else %}
+                      <a href="{% url 'seller_order_detail' so.id %}" class="bh-btn-sm bh-btn-sm-soft">Manage &rarr;</a>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="margin:0; font-size:0.86rem; color:var(--ink-muted);">No orders received yet. Keep your products updated and priced competitively!</p>
+    {% endif %}
+  </section>
+
+  <!-- Right Column: Quick Shortcuts & Low Stock Alerts -->
+  <div style="display:grid; gap:18px;">
+    <section class="bh-glass-panel bh-reveal" style="padding:22px 24px;">
+      <h2 class="bh-section-title" style="font-size:1.05rem; margin-bottom:14px;">Quick Actions</h2>
+      <div class="bh-quick-grid">
+        <a href="{% url 'seller_product_add' %}" class="bh-quick-tile">
+          <i class="bi bi-plus-circle-fill" style="color:var(--accent-blue-ink);"></i>
+          <span>Add Product</span>
+        </a>
+        <a href="{% url 'seller_products' %}" class="bh-quick-tile">
+          <i class="bi bi-pencil-square" style="color:var(--accent-blue-ink);"></i>
+          <span>Update Products</span>
+        </a>
+        <a href="{% url 'seller_orders' %}" class="bh-quick-tile">
+          <i class="bi bi-truck" style="color:var(--accent-peach-ink);"></i>
+          <span>Track Orders</span>
+        </a>
+        <a href="{% url 'seller_reviews' %}" class="bh-quick-tile">
+          <i class="bi bi-chat-dots-fill" style="color:var(--accent-peach-ink);"></i>
+          <span>Reviews{% if unreplied_reviews %} ({{ unreplied_reviews }}){% endif %}</span>
+        </a>
+        <a href="{% url 'seller_payouts' %}" class="bh-quick-tile">
+          <i class="bi bi-cash-coin" style="color:var(--accent-blue-ink);"></i>
+          <span>Payouts</span>
+        </a>
+        <a href="{% url 'seller_settings' %}" class="bh-quick-tile">
+          <i class="bi bi-sliders" style="color:var(--ink-primary);"></i>
+          <span>Store Profile</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="bh-glass-panel bh-reveal" style="padding:22px 24px;">
+      <div class="bh-section-head">
+        <h2 class="bh-section-title" style="font-size:1.05rem;">Low Stock Alerts</h2>
+        <span class="bh-count-chip">{{ low_stock_count }}</span>
+      </div>
+      {% if low_stock_items %}
+        <div style="display:grid; gap:10px;">
+          {% for row in low_stock_items %}
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:16px; background:var(--bg-glass-soft); border:1px solid var(--border-subtle);">
+              <div style="min-width:0;">
+                <p style="margin:0; font-size:0.84rem; font-weight:700; color:var(--ink-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ row.obj.name }}</p>
+                <p style="margin:2px 0 0; font-size:0.72rem; color:var(--accent-peach-ink); font-weight:700;">
+                  {{ row.total_stock }} left (alert &le; {{ row.obj.low_stock_threshold }})
+                </p>
+              </div>
+              <a href="{% url 'seller_product_edit' row.obj.id %}" class="bh-btn-sm bh-btn-sm-peach">Restock</a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="margin:0; font-size:0.84rem; color:var(--ink-muted);">All products look well-stocked right now.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

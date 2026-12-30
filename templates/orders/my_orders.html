@@ -1,0 +1,45 @@
+{% extends 'base_buyer.html' %}
+{% block title %}My Orders - Buyon{% endblock %}
+{% block content %}
+<div class="bh-section-head">
+  <h1 class="bh-section-title"><i class="bi bi-box-seam me-2"></i>My Orders</h1>
+  <span class="bh-count-chip">{{ orders|length }} order{{ orders|length|pluralize }}</span>
+</div>
+
+{% if orders %}
+  <div style="display:grid; gap:16px;">
+    {% for order in orders %}
+      <a href="{% url 'order_detail' order.id %}" class="bh-glass-panel" style="display:block; padding:20px 24px; text-decoration:none; color:inherit; transition:transform 0.2s;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-bottom:12px; border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <p style="margin:0; font-size:1rem; font-weight:800; color:var(--ink-primary);">Order #{{ order.id }}</p>
+            <p style="margin:3px 0 0; font-size:0.76rem; color:var(--ink-muted);">
+              {{ order.created_at|date:"d M Y, h:i A" }} &middot; {{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})
+            </p>
+          </div>
+          <div style="text-align:right;">
+            <p style="margin:0; font-size:1.1rem; font-weight:800; color:var(--ink-primary);">&#8377;{{ order.total_amount }}</p>
+            <span style="font-size:0.74rem; font-weight:700; color:var(--accent-blue-ink);">View details &rarr;</span>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+          {% for so in order.suborders.all %}
+            <span class="bh-order-badge bh-status-{{ so.status }}">
+              {{ so.vendor.store_name }} &middot; {{ so.get_status_display }}
+              ({{ so.items.count }} item{{ so.items.count|pluralize }})
+            </span>
+          {% endfor %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="bh-glass-panel p-12 text-center">
+    <i class="bi bi-box-seam" style="font-size:2rem; color:var(--ink-muted);"></i>
+    <p style="font-weight:700; color:var(--ink-primary); margin-top:10px;">No orders placed yet.</p>
+    <p style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">Once you buy a product, your order tracking will appear here.</p>
+    <a href="{% url 'home' %}" class="bh-pill-action bh-pill-action-dark" style="margin-top:16px;">Start Shopping</a>
+  </div>
+{% endif %}
+{% endblock %}

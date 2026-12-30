@@ -1,0 +1,89 @@
+{% extends 'base_admin.html' %}
+{% block title %}Orders & Payments - Buyon HQ Admin{% endblock %}
+{% block content %}
+<div class="bh-section-head" style="flex-wrap:wrap;">
+  <div>
+    <h1 class="bh-section-title"><i class="bi bi-receipt-cutoff me-2"></i>Orders &amp; Payments</h1>
+    <p style="margin:3px 0 0; font-size:0.82rem; color:var(--ink-muted);">Monitor multi-vendor orders and update payment status records.</p>
+  </div>
+  <form method="get" action="{% url 'admin_orders' %}" class="bh-admin-filter-row" style="margin:0;">
+    {% if pay_status != 'all' %}<input type="hidden" name="payment_status" value="{{ pay_status }}">{% endif %}
+    <select name="method" class="bh-admin-mini-select" onchange="this.form.submit()">
+      <option value="all">All Methods</option>
+      {% for code, label in payment_method_choices %}
+        <option value="{{ code }}" {% if pay_method == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="q" value="{{ query }}" class="bh-field-input" placeholder="Order #, buyer, seller..." style="width:200px;">
+    <button type="submit" class="bh-btn-sm bh-btn-sm-primary" style="padding:9px 14px;">Search</button>
+  </form>
+</div>
+
+<div class="bh-pill-row" style="margin-bottom:16px;">
+  <a href="{% url 'admin_orders' %}" class="bh-cat-pill {% if pay_status == 'all' %}active{% endif %}">All</a>
+  {% for code, label in payment_status_choices %}
+    <a href="{% url 'admin_orders' %}?payment_status={{ code }}" class="bh-cat-pill {% if pay_status == code %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="bh-glass-panel bh-reveal is-visible" style="padding:12px 20px;">
+  {% if orders %}
+    <div class="bh-seller-table-wrap">
+      <table class="bh-seller-table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>SubOrders</th>
+            <th>Total</th>
+            <th>Payment Status</th>
+            <th style="text-align:right;">Open</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+            <tr>
+              <td>
+                <a href="{% url 'admin_order_detail' o.id %}" style="font-weight:800; color:var(--ink-primary); text-decoration:none;">#{{ o.id }}</a>
+                <div style="font-size:0.7rem; color:var(--ink-muted);">{{ o.created_at|date:"d M Y, h:i A" }}</div>
+              </td>
+              <td>
+                <strong style="color:var(--ink-primary);">{{ o.shipping_full_name }}</strong>
+                <div style="font-size:0.72rem; color:var(--ink-muted);">@{{ o.customer.username }} &middot; {{ o.shipping_city }}</div>
+              </td>
+              <td style="font-size:0.76rem;">
+                {% for so in o.suborders.all %}
+                  <span class="bh-order-badge bh-status-{{ so.status }}" style="margin:2px 2px 2px 0;">{{ so.vendor.store_name }}: {{ so.get_status_display }}</span>
+                {% empty %}
+                  <span style="color:var(--ink-muted);">?</span>
+                {% endfor %}
+              </td>
+              <td>
+                <strong style="color:var(--ink-primary);">&#8377;{{ o.total_amount }}</strong>
+                <div style="font-size:0.7rem; color:var(--ink-muted);">{{ o.get_payment_method_display }}</div>
+              </td>
+              <td>
+                <form method="post" action="{% url 'admin_order_payment' o.id %}" class="bh-admin-inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <select name="payment_status" class="bh-admin-mini-select">
+                    {% for code, label in payment_status_choices %}
+                      <option value="{{ code }}" {% if o.payment_status == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="bh-btn-sm bh-btn-sm-soft">Save</button>
+                </form>
+              </td>
+              <td style="text-align:right;">
+                <a href="{% url 'admin_order_detail' o.id %}" class="bh-btn-sm bh-btn-sm-ghost">Details</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="padding:22px; text-align:center; color:var(--ink-muted); font-size:0.86rem;">No orders found.</p>
+  {% endif %}
+</div>
+{% endblock %}

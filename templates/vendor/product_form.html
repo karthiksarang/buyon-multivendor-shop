@@ -1,0 +1,377 @@
+{% extends 'base_seller.html' %}
+{% block title %}{% if is_edit %}Edit {{ product.name }}{% else %}Add New Product{% endif %} - Buyon Seller Hub{% endblock %}
+{% block content %}
+
+<div class="bh-section-head" style="flex-wrap:wrap;">
+  <div>
+    <a href="{% url 'seller_products' %}" style="font-size:0.78rem; font-weight:700; color:var(--accent-blue-ink); text-decoration:none;">
+      &larr; Back to My Products
+    </a>
+    <h1 class="bh-section-title" style="margin-top:4px;">
+      {% if is_edit %}Update Product{% else %}Add New Product{% endif %}
+    </h1>
+  </div>
+  {% if is_edit %}
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a href="{% url 'product_detail' product.slug %}" target="_blank" class="bh-pill-action">
+        <i class="bi bi-eye"></i>{% if is_live_to_buyers %}View Live{% else %}Preview Draft{% endif %}
+      </a>
+      <form method="post" action="{% url 'seller_product_toggle' product.id %}" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'seller_product_edit' product.id %}">
+        <button type="submit" class="bh-pill-action {% if not product.is_active %}bh-pill-action-dark{% endif %}">
+          <i class="bi {% if product.is_active %}bi-pause-circle{% else %}bi-play-circle{% endif %}"></i>
+          <span>{% if product.is_active %}Pause Listing{% else %}Activate Listing{% endif %}</span>
+        </button>
+      </form>
+    </div>
+  {% endif %}
+</div>
+
+<div class="bh-seller-split">
+  <!-- LEFT: Main Product Details Form -->
+  <section class="bh-glass-panel bh-reveal is-visible" style="padding:26px;">
+    <h2 class="bh-section-title" style="font-size:1.08rem; margin-bottom:16px;">
+      <i class="bi bi-info-circle me-1" style="color:var(--accent-blue-ink);"></i>Product Information
+    </h2>
+
+    {% if form.non_field_errors %}
+      <div class="bh-alert bh-alert-error" style="margin-bottom:16px;">
+        {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" class="bh-seller-form" style="display:grid; gap:15px;">
+      {% csrf_token %}
+
+      <div>
+        <label for="{{ form.name.id_for_label }}" class="bh-seller-label">Product Name *</label>
+        {{ form.name }}
+        {% for err in form.name.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="bh-seller-two-col">
+        <div>
+          <label for="{{ form.category.id_for_label }}" class="bh-seller-label">Category *</label>
+          {{ form.category }}
+          {% for err in form.category.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+        </div>
+        <div>
+          <label for="{{ form.brand.id_for_label }}" class="bh-seller-label">Brand (existing)</label>
+          {{ form.brand }}
+          {% for err in form.brand.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <label for="{{ form.new_brand.id_for_label }}" class="bh-seller-label">Or Create New Brand</label>
+        {{ form.new_brand }}
+        <p class="bh-field-help">Leave empty if you picked an existing brand above.</p>
+      </div>
+
+      <div class="bh-seller-two-col">
+        <div>
+          <label for="{{ form.mrp.id_for_label }}" class="bh-seller-label">MRP (&#8377;) *</label>
+          {{ form.mrp }}
+          {% for err in form.mrp.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+        </div>
+        <div>
+          <label for="{{ form.selling_price.id_for_label }}" class="bh-seller-label">Selling Price (&#8377;) *</label>
+          {{ form.selling_price }}
+          <p class="bh-field-help">Changing this auto-logs a Price History entry.</p>
+          {% for err in form.selling_price.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <div class="bh-seller-two-col" style="align-items:end;">
+        <div>
+          <label for="{{ form.low_stock_threshold.id_for_label }}" class="bh-seller-label">Low Stock Alert Threshold</label>
+          {{ form.low_stock_threshold }}
+          {% for err in form.low_stock_threshold.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+        </div>
+        <div>
+          <label class="bh-checkbox-card">
+            {{ form.is_active }}
+            <span>Active on storefront</span>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label for="{{ form.description.id_for_label }}" class="bh-seller-label">Description *</label>
+        {{ form.description }}
+        {% for err in form.description.errors %}<p class="bh-field-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <!-- Dynamic Specifications Editor -->
+      <div style="padding-top:12px; border-top:1px solid var(--border-subtle);">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <label class="bh-seller-label" style="margin:0;">Specifications (Key &rarr; Value)</label>
+          <button type="button" class="bh-btn-sm bh-btn-sm-soft" onclick="addSpecRow('', '')">
+            <i class="bi bi-plus-lg"></i>Add Spec Row
+          </button>
+        </div>
+        <div id="specRowsList">
+          {% for k, v in spec_pairs %}
+            <div class="bh-spec-row">
+              <input type="text" name="spec_key" value="{{ k }}" placeholder="Spec name (e.g. Battery)">
+              <input type="text" name="spec_val" value="{{ v }}" placeholder="Value (e.g. 40 hrs)">
+              <button type="button" class="bh-btn-sm bh-btn-sm-danger" onclick="this.parentElement.remove()" title="Remove row">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          {% empty %}
+            <div class="bh-spec-row">
+              <input type="text" name="spec_key" placeholder="Spec name (e.g. Material)">
+              <input type="text" name="spec_val" placeholder="Value (e.g. 100% Cotton)">
+              <button type="button" class="bh-btn-sm bh-btn-sm-danger" onclick="this.parentElement.remove()" title="Remove row">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if not is_edit %}
+        <!-- Initial Variant & Photos on Add -->
+        <div style="padding-top:12px; border-top:1px solid var(--border-subtle);">
+          <p class="bh-seller-label" style="margin-bottom:10px;">Initial Stock / First Variant</p>
+          <div class="bh-seller-two-col">
+            <div>
+              <label class="bh-seller-label">Size</label>
+              <input type="text" name="init_size" value="Standard" placeholder="Standard / M / UK 9">
+            </div>
+            <div>
+              <label class="bh-seller-label">Color</label>
+              <input type="text" name="init_color" value="Default" placeholder="Default / Black">
+            </div>
+            <div>
+              <label class="bh-seller-label">Starting Stock *</label>
+              <input type="number" name="init_stock" value="10" min="0">
+            </div>
+            <div>
+              <label class="bh-seller-label">SKU (optional unique)</label>
+              <input type="text" name="init_sku" placeholder="e.g. BYN-EAR-BLK-01">
+            </div>
+          </div>
+        </div>
+
+        <div style="padding-top:12px; border-top:1px solid var(--border-subtle);">
+          <p class="bh-seller-label" style="margin-bottom:8px;">Upload Product Photos (JPG / PNG / WEBP)</p>
+          <label class="bh-file-drop">
+            <i class="bi bi-cloud-arrow-up" style="font-size:1.5rem; color:var(--accent-blue-ink);"></i>
+            <span>Click to choose one or more product photos (max 5 MB each)</span>
+            <input type="file" name="images" accept="image/*" multiple style="display:none;" data-preview-target="addImgPreview">
+            <span id="addImgPreview" style="font-size:0.74rem; color:var(--ink-primary); font-weight:700;">No files chosen yet</span>
+          </label>
+        </div>
+      {% endif %}
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+        <button type="submit" class="bh-btn-twilight" style="width:auto; padding:12px 26px;">
+          <i class="bi bi-check2-circle"></i>
+          <span>{% if is_edit %}Save Product Changes{% else %}Create Product{% endif %}</span>
+        </button>
+        <a href="{% url 'seller_products' %}" class="bh-pill-action">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- RIGHT: Status / Photos / Variants / Price History (Edit mode) or Tips (Add mode) -->
+  <div style="display:grid; gap:18px;">
+    {% if is_edit %}
+      <!-- Live Status & Price Index -->
+      <section class="bh-glass-panel bh-reveal is-visible" style="padding:22px;">
+        <div class="bh-section-head">
+          <h2 class="bh-section-title" style="font-size:1.02rem;">Listing Status</h2>
+          {% if not product.is_approved %}
+            <span class="bh-order-badge bh-state-hidden">Admin Hidden</span>
+          {% elif product.is_active %}
+            <span class="bh-order-badge bh-state-live">Live</span>
+          {% else %}
+            <span class="bh-order-badge bh-state-paused">Paused</span>
+          {% endif %}
+        </div>
+        <div class="bh-summary-row">
+          <span>Total Stock</span>
+          <strong style="color:var(--ink-primary);">{{ total_stock }} units</strong>
+        </div>
+        <div class="bh-summary-row">
+          <span>Discount</span>
+          <strong style="color:var(--accent-peach-ink);">{{ product.discount_percent }}% OFF</strong>
+        </div>
+        <div class="bh-summary-row">
+          <span>Avg Rating</span>
+          <strong style="color:var(--ink-primary);">{{ product.avg_rating }} &#9733;</strong>
+        </div>
+        {% if price_index %}
+          <div class="bh-detail-pi mt-3 {% if price_index.diff_percent == 0 %}is-even{% elif price_index.is_cheaper %}is-good{% else %}is-high{% endif %}">
+            <p style="margin:0; font-size:0.72rem; font-weight:800; text-transform:uppercase; color:var(--ink-primary);">
+              Live Price Index: {{ price_index.index }}
+            </p>
+            <p style="margin:3px 0 0; font-size:0.78rem; color:var(--ink-body);">
+              Category average: &#8377;{{ price_index.category_avg }}
+              {% if price_index.diff_percent == 0 %}
+                (matches avg)
+              {% elif price_index.is_cheaper %}
+                ({{ price_index.diff_percent }}% below avg)
+              {% else %}
+                ({{ price_index.diff_percent }}% above avg)
+              {% endif %}
+            </p>
+          </div>
+        {% endif %}
+      </section>
+
+      <!-- Photos Manager -->
+      <section class="bh-glass-panel bh-reveal" style="padding:22px;">
+        <div class="bh-section-head">
+          <h2 class="bh-section-title" style="font-size:1.02rem;"><i class="bi bi-images me-1" style="color:var(--accent-blue-ink);"></i>Product Photos</h2>
+          <span class="bh-count-chip">{{ images|length }}</span>
+        </div>
+
+        {% if images %}
+          <div class="bh-photo-grid" style="margin-bottom:14px;">
+            {% for img in images %}
+              <div class="bh-photo-card">
+                <div class="bh-photo-frame">
+                  {% if img.is_primary %}<span class="bh-primary-tag">Primary</span>{% endif %}
+                  <img src="{{ img.image.url }}" alt="{{ product.name }}">
+                </div>
+                <div style="display:flex; gap:6px; justify-content:space-between;">
+                  {% if not img.is_primary %}
+                    <form method="post" action="{% url 'seller_image_primary' product.id img.id %}" style="margin:0; flex:1;">
+                      {% csrf_token %}
+                      <button type="submit" class="bh-btn-sm bh-btn-sm-soft" style="width:100%;">Set Primary</button>
+                    </form>
+                  {% else %}
+                    <span class="bh-btn-sm bh-btn-sm-ghost" style="flex:1; cursor:default;">Default</span>
+                  {% endif %}
+                  <form method="post" action="{% url 'seller_image_delete' product.id img.id %}" style="margin:0;" onsubmit="return confirm('Delete this photo?');">
+                    {% csrf_token %}
+                    <button type="submit" class="bh-btn-sm bh-btn-sm-danger"><i class="bi bi-trash3"></i></button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'seller_image_upload' product.id %}" enctype="multipart/form-data" style="display:grid; gap:10px;">
+          {% csrf_token %}
+          <label class="bh-file-drop">
+            <i class="bi bi-cloud-arrow-up" style="font-size:1.3rem; color:var(--accent-blue-ink);"></i>
+            <span>Choose photos to upload</span>
+            <input type="file" name="images" accept="image/*" multiple style="display:none;" data-preview-target="editImgPreview" required>
+            <span id="editImgPreview" style="font-size:0.73rem; font-weight:700; color:var(--ink-primary);">No files chosen yet</span>
+          </label>
+          <button type="submit" class="bh-btn-sm bh-btn-sm-primary" style="padding:10px 14px;">
+            <i class="bi bi-upload"></i>Upload Photos
+          </button>
+        </form>
+      </section>
+
+      <!-- Variants Manager -->
+      <section class="bh-glass-panel bh-reveal" style="padding:22px;">
+        <div class="bh-section-head">
+          <h2 class="bh-section-title" style="font-size:1.02rem;"><i class="bi bi-layers me-1" style="color:var(--accent-peach-ink);"></i>Variants &amp; Stock</h2>
+          <span class="bh-count-chip">{{ variants|length }}</span>
+        </div>
+
+        {% for v in variants %}
+          <div style="padding:10px 0; border-bottom:1px solid var(--border-subtle);">
+            <form method="post" action="{% url 'seller_variant_update' product.id v.id %}" class="bh-seller-form" style="display:grid; gap:8px;">
+              {% csrf_token %}
+              <div class="bh-seller-two-col">
+                <input type="text" name="size" value="{{ v.size }}" placeholder="Size" title="Size">
+                <input type="text" name="color" value="{{ v.color }}" placeholder="Color" title="Color">
+                <input type="text" name="sku" value="{{ v.sku|default:'' }}" placeholder="SKU (optional)" title="SKU">
+                <input type="number" name="stock" value="{{ v.stock }}" min="0" placeholder="Stock" title="Stock">
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input type="number" step="0.01" min="1" name="price_override" value="{{ v.price_override|default:'' }}" placeholder="Price override (optional)" style="flex:1;">
+                <button type="submit" class="bh-btn-sm bh-btn-sm-primary">Save</button>
+              </div>
+            </form>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+              <span style="font-size:0.72rem; color:var(--ink-muted);">Effective price: &#8377;{{ v.effective_price }}</span>
+              <form method="post" action="{% url 'seller_variant_delete' product.id v.id %}" style="margin:0;" onsubmit="return confirm('Remove variant {{ v.size|escapejs }} / {{ v.color|escapejs }}?');">
+                {% csrf_token %}
+                <button type="submit" class="bh-btn-sm bh-btn-sm-danger">Remove</button>
+              </form>
+            </div>
+          </div>
+        {% empty %}
+          <p style="font-size:0.82rem; color:var(--ink-muted);">No variants yet ? add one below so buyers can select stock.</p>
+        {% endfor %}
+
+        <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border-strong);">
+          <p class="bh-seller-label" style="margin-bottom:8px;">+ Add New Variant</p>
+          <form method="post" action="{% url 'seller_variant_add' product.id %}" class="bh-seller-form" style="display:grid; gap:8px;">
+            {% csrf_token %}
+            <div class="bh-seller-two-col">
+              <input type="text" name="size" placeholder="Size (e.g. L / UK 10)" value="Standard">
+              <input type="text" name="color" placeholder="Color (e.g. Navy)" value="Default">
+              <input type="text" name="sku" placeholder="Unique SKU (optional)">
+              <input type="number" name="stock" value="5" min="0" placeholder="Stock">
+            </div>
+            <input type="number" step="0.01" min="1" name="price_override" placeholder="Custom price override (optional)">
+            <button type="submit" class="bh-btn-sm bh-btn-sm-soft" style="padding:9px 14px;">
+              <i class="bi bi-plus-circle"></i>Add Variant
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Price History -->
+      <section class="bh-glass-panel bh-reveal" style="padding:22px;">
+        <h2 class="bh-section-title" style="font-size:1.02rem; margin-bottom:10px;">
+          <i class="bi bi-clock-history me-1" style="color:var(--accent-blue-ink);"></i>Price History
+        </h2>
+        {% if price_history %}
+          <table class="bh-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th style="text-align:right;">Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ph in price_history %}
+                <tr>
+                  <td>{{ ph.recorded_at|date:"d M Y, h:i A" }}</td>
+                  <td style="text-align:right; font-weight:700; color:var(--ink-primary);">&#8377;{{ ph.price }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p style="margin:0; font-size:0.82rem; color:var(--ink-muted);">No changes logged yet.</p>
+        {% endif %}
+      </section>
+
+      <!-- Danger Zone -->
+      <section class="bh-glass-panel bh-reveal" style="padding:20px 22px; border-color:rgba(185,56,72,0.28);">
+        <h2 style="margin:0 0 6px; font-size:0.95rem; font-weight:800; color:var(--accent-red);">Delete Product</h2>
+        <p style="margin:0 0 12px; font-size:0.78rem; color:var(--ink-muted);">Removes this listing, its photos, and its variants permanently.</p>
+        <form method="post" action="{% url 'seller_product_delete' product.id %}" onsubmit="return confirm('Permanently delete {{ product.name|escapejs }}?');">
+          {% csrf_token %}
+          <button type="submit" class="bh-btn-sm bh-btn-sm-danger" style="padding:9px 16px;">
+            <i class="bi bi-trash3"></i>Delete Product
+          </button>
+        </form>
+      </section>
+    {% else %}
+      <section class="bh-glass-panel bh-reveal is-visible" style="padding:24px;">
+        <h2 class="bh-section-title" style="font-size:1.05rem; margin-bottom:12px;">Quick Listing Tips</h2>
+        <ul style="margin:0; padding-left:18px; display:grid; gap:8px; font-size:0.84rem; color:var(--ink-body); line-height:1.5;">
+          <li>Use a clear product name with brand &amp; key feature for better buyer search results.</li>
+          <li>Keep Selling Price below or equal to MRP so discount badges calculate cleanly.</li>
+          <li>After saving, you can add extra sizes/colors, custom SKU prices, and additional photos right on the edit screen.</li>
+          <li>Every time you change Selling Price, Buyon records it automatically in Price History.</li>
+        </ul>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

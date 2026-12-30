@@ -1,0 +1,166 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Buyon Seller Hub{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'images/buyon_logo.png' %}?v=1">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("bh_theme");
+        if (t === "dark" || t === "light") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="{% static 'css/bazaar_spatial.css' %}?v=9" rel="stylesheet">
+</head>
+<body class="bh-body">
+
+  <!-- Dreamy Sky & Shopping Doodle Backdrop -->
+  <div class="bh-sky-canvas" aria-hidden="true">
+    <div class="bh-cloud bh-cloud-blue"></div>
+    <div class="bh-cloud bh-cloud-lavender"></div>
+    <div class="bh-cloud bh-cloud-peach"></div>
+    <div class="bh-doodles"></div>
+    <div class="bh-spotlight" id="bgSpotlight"></div>
+  </div>
+
+  <!-- Left Floating Vertical Pill Dock -->
+  <aside class="bh-dock" aria-label="Seller navigation">
+    {% if seller_profile and seller_profile.is_approved %}
+      <a href="{% url 'seller_dashboard' %}" class="bh-dock-btn {% if seller_nav == 'dashboard' %}is-active{% endif %}" title="Dashboard">
+        <i class="bi bi-speedometer2"></i>
+      </a>
+      <a href="{% url 'seller_products' %}" class="bh-dock-btn {% if seller_nav == 'products' %}is-active{% endif %}" title="Products">
+        <i class="bi bi-box-seam-fill"></i>
+      </a>
+      <a href="{% url 'seller_product_add' %}" class="bh-dock-btn {% if seller_nav == 'add_product' %}is-active{% endif %}" title="Add Product">
+        <i class="bi bi-plus-circle-fill"></i>
+      </a>
+      <a href="{% url 'seller_orders' %}" class="bh-dock-btn {% if seller_nav == 'orders' %}is-active{% endif %}" title="Incoming Orders">
+        <i class="bi bi-receipt-cutoff"></i>
+        {% if seller_pending_count %}
+          <span class="bh-dock-badge">{{ seller_pending_count }}</span>
+        {% endif %}
+      </a>
+      <a href="{% url 'seller_reviews' %}" class="bh-dock-btn {% if seller_nav == 'reviews' %}is-active{% endif %}" title="Customer Reviews">
+        <i class="bi bi-chat-square-quote-fill"></i>
+      </a>
+      <a href="{% url 'seller_payouts' %}" class="bh-dock-btn {% if seller_nav == 'payouts' %}is-active{% endif %}" title="Earnings & Payouts">
+        <i class="bi bi-wallet2"></i>
+      </a>
+
+      <div class="bh-dock-divider"></div>
+
+      <a href="{% url 'seller_settings' %}" class="bh-dock-btn {% if seller_nav == 'settings' %}is-active{% endif %}" title="Store Settings">
+        <i class="bi bi-gear-fill"></i>
+      </a>
+    {% else %}
+      <a href="{% url 'home' %}" class="bh-dock-btn" title="Visit Buyon Storefront">
+        <i class="bi bi-house-door-fill"></i>
+      </a>
+      <a href="{% url 'seller_login' %}" class="bh-dock-btn {% if 'login' in request.path %}is-active{% endif %}" title="Seller Sign In">
+        <i class="bi bi-box-arrow-in-right"></i>
+      </a>
+      <a href="{% url 'seller_register' %}" class="bh-dock-btn {% if 'register' in request.path %}is-active{% endif %}" title="Register as Seller">
+        <i class="bi bi-shop"></i>
+      </a>
+      <div class="bh-dock-divider"></div>
+    {% endif %}
+
+    <button type="button" class="bh-dock-btn is-theme" id="themeToggle" title="Switch Light Sky / Twilight Dark" aria-label="Toggle color theme">
+      <i class="bi bi-moon-fill" id="themeIcon"></i>
+    </button>
+  </aside>
+
+  <div class="bh-shell">
+    <!-- Top Floating Pill Header -->
+    <header class="bh-topbar">
+      <a href="{% if seller_profile and seller_profile.is_approved %}{% url 'seller_dashboard' %}{% else %}{% url 'seller_login' %}{% endif %}" class="bh-pill-brand">
+        <img src="{% static 'images/buyon_logo.png' %}?v=1" alt="Buyon" class="bh-brand-logo">
+        <span>Buyon</span>
+        <span class="bh-role-chip">Seller</span>
+      </a>
+
+      {% if seller_profile and seller_profile.is_approved %}
+        <form method="get" action="{% url 'seller_products' %}" class="bh-seller-nav-search">
+          <i class="bi bi-search" style="color:var(--ink-muted); font-size:0.86rem;"></i>
+          <input
+            type="text"
+            name="q"
+            class="bh-bare-input"
+            value="{{ query|default:'' }}"
+            placeholder="Search your products, brands or SKUs..."
+          >
+          <button type="submit" class="bh-search-go" style="width:32px; height:32px;" aria-label="Search products">
+            <i class="bi bi-arrow-right"></i>
+          </button>
+        </form>
+      {% endif %}
+
+      <div class="bh-top-actions">
+        <a href="{% url 'home' %}" target="_blank" class="bh-pill-action" title="Open live buyer storefront">
+          <i class="bi bi-bag-heart"></i>
+          <span>Storefront</span>
+        </a>
+
+        {% if seller_profile and seller_profile.is_approved %}
+          <a href="{% url 'seller_product_add' %}" class="bh-pill-action bh-pill-action-dark">
+            <i class="bi bi-plus-lg"></i>
+            <span>Add Product</span>
+          </a>
+          <form method="post" action="{% url 'seller_logout' %}" class="inline">
+            {% csrf_token %}
+            <button type="submit" class="bh-pill-logout" title="Logout from Seller Hub" aria-label="Logout">
+              <i class="bi bi-box-arrow-right"></i>
+            </button>
+          </form>
+        {% elif user.is_authenticated and user.role == 'vendor' %}
+          <form method="post" action="{% url 'seller_logout' %}" class="inline">
+            {% csrf_token %}
+            <button type="submit" class="bh-pill-logout" title="Logout" aria-label="Logout">
+              <i class="bi bi-box-arrow-right"></i>
+            </button>
+          </form>
+        {% else %}
+          <a href="{% url 'seller_login' %}" class="bh-pill-action">Sign In</a>
+          <a href="{% url 'seller_register' %}" class="bh-pill-action bh-pill-action-dark">Join as Seller</a>
+        {% endif %}
+      </div>
+    </header>
+
+    {% if messages %}
+      <div style="max-width:1280px; width:100%; margin:0 auto 10px; padding:0 24px;" class="space-y-2">
+        {% for message in messages %}
+          <div class="bh-alert {% if message.tags == 'error' %}bh-alert-error{% elif message.tags == 'success' %}bh-alert-success{% elif message.tags == 'warning' %}bh-alert-warning{% else %}bh-alert-info{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <main class="bh-main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bh-footer">
+      <div class="bh-footer-inner">
+        <span><strong style="color:var(--ink-primary);">Buyon Seller Hub</strong> &middot; Manage catalog, prices &amp; orders</span>
+        <span>Powder Blue &middot; Soft Lavender White &middot; Warm Sunset Peach</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="{% static 'js/spatial.js' %}?v=2"></script>
+  <script src="{% static 'js/seller_portal.js' %}?v=1"></script>
+</body>
+</html>

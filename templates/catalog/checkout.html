@@ -1,0 +1,131 @@
+{% extends 'base_buyer.html' %}
+{% block title %}Checkout - Buyon{% endblock %}
+{% block content %}
+<div class="bh-section-head">
+  <h1 class="bh-section-title"><i class="bi bi-bag-check-fill me-2"></i>Checkout</h1>
+  <span class="bh-count-chip">{% if mode == 'buy_now' %}Buy Now{% else %}From Cart{% endif %}</span>
+</div>
+
+<div class="bh-cart-layout">
+  <div class="bh-glass-panel" style="padding:24px;">
+    <h2 style="margin:0 0 14px; font-size:1.05rem; font-weight:800; color:var(--ink-primary);">Items in This Order</h2>
+    {% for item in items %}
+      <div class="bh-cart-row" style="grid-template-columns:70px minmax(0,1fr) auto;">
+        <div class="bh-cart-thumb" style="width:70px; height:70px;">
+          {% if item.product.primary_image %}
+            <img src="{{ item.product.primary_image.image.url }}" alt="{{ item.product.name }}">
+          {% endif %}
+        </div>
+        <div>
+          <p style="margin:0; font-weight:700; font-size:0.94rem; color:var(--ink-primary);">{{ item.product.name }}</p>
+          <p style="margin:3px 0 0; font-size:0.76rem; color:var(--ink-muted);">
+            {{ item.product.vendor.store_name }} &middot; Qty: {{ item.quantity }}{% if item.variant %} &middot; {{ item.variant.size }} / {{ item.variant.color }}{% endif %}
+          </p>
+        </div>
+        <strong style="color:var(--ink-primary);">&#8377;{{ item.line_total }}</strong>
+      </div>
+    {% endfor %}
+
+    {% if not user.is_authenticated %}
+      <div class="bh-alert bh-alert-info" style="margin-top:20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+        <span><i class="bi bi-person-lock me-1"></i>Order place cheyyaan aadyam Sign In cheyyuka. Ningalude items ivide safe aayi irikkum.</span>
+        <a href="{% url 'buyer_login' %}?next={{ login_next|urlencode }}" class="bh-pill-action bh-pill-action-dark">
+          Sign In &amp; Continue <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'checkout' %}" style="margin-top:20px; padding-top:18px; border-top:1px solid var(--border-subtle);" id="checkoutForm">
+      {% csrf_token %}
+      <input type="hidden" name="mode" value="{{ mode }}">
+
+      <h2 style="margin:0 0 12px; font-size:1.02rem; font-weight:800; color:var(--ink-primary);">Delivery Address</h2>
+
+      {% if saved_addresses %}
+        <div style="margin-bottom:14px; display:grid; gap:8px;">
+          {% for addr in saved_addresses %}
+            <label style="display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:16px; border:1px solid var(--border-subtle); background:var(--bg-glass-soft); cursor:pointer;">
+              <input type="radio" name="address_id" value="{{ addr.id }}" {% if selected_addr_id == addr.id|stringformat:'s' %}checked{% endif %} onchange="toggleNewAddrFields()" style="margin-top:3px;">
+              <span style="font-size:0.84rem; color:var(--ink-body);">
+                <strong style="color:var(--ink-primary);">{{ addr.full_name }}</strong>
+                <span style="font-size:0.7rem; font-weight:700; text-transform:uppercase; padding:2px 7px; border-radius:9999px; background:var(--accent-blue-soft); color:var(--accent-blue-ink); margin-left:4px;">{{ addr.label }}</span><br>
+                {{ addr.address_line }}, {{ addr.city }}, {{ addr.state }} - {{ addr.pincode }}<br>
+                <span style="color:var(--ink-muted);">Phone: {{ addr.phone }}</span>
+              </span>
+            </label>
+          {% endfor %}
+
+          <label style="display:flex; gap:10px; align-items:center; padding:11px 14px; border-radius:16px; border:1px dashed var(--border-strong); background:var(--bg-glass-soft); cursor:pointer; font-size:0.84rem; font-weight:700; color:var(--ink-primary);">
+            <input type="radio" name="address_id" value="new" {% if selected_addr_id == 'new' %}checked{% endif %} onchange="toggleNewAddrFields()">
+            <span>+ Deliver to a new address</span>
+          </label>
+        </div>
+      {% else %}
+        <input type="hidden" name="address_id" value="new">
+      {% endif %}
+
+      <div id="newAddressFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4" {% if saved_addresses and selected_addr_id != 'new' %}style="display:none;"{% endif %}>
+        <input type="text" name="full_name" value="{{ form_vals.full_name|default:'' }}" class="bh-field-input" placeholder="Full Name" maxlength="120" data-req="1">
+        <input type="text" name="phone" value="{{ form_vals.phone|default:'' }}" class="bh-field-input" placeholder="Phone Number" maxlength="15" data-req="1">
+        <input type="text" name="address_line" value="{{ form_vals.address_line|default:'' }}" class="bh-field-input sm:col-span-2" placeholder="House / Street / Landmark" data-req="1">
+        <input type="text" name="city" value="{{ form_vals.city|default:'' }}" class="bh-field-input" placeholder="City" maxlength="100" data-req="1">
+        <input type="text" name="state" value="{{ form_vals.state|default:'' }}" class="bh-field-input" placeholder="State (e.g. Kerala)" maxlength="100" data-req="1">
+        <input type="text" name="pincode" value="{{ form_vals.pincode|default:'' }}" class="bh-field-input sm:col-span-2" placeholder="PIN Code" maxlength="10" data-req="1">
+      </div>
+
+      <h2 style="margin:14px 0 10px; font-size:0.96rem; font-weight:800; color:var(--ink-primary);">Payment Method</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+        <label style="display:flex; align-items:center; gap:9px; padding:12px 14px; border-radius:14px; border:1px solid var(--border-subtle); background:var(--bg-glass-soft); cursor:pointer; font-size:0.84rem; font-weight:600;">
+          <input type="radio" name="payment_method" value="cod" {% if payment_method != 'online' %}checked{% endif %}> Cash on Delivery (COD)
+        </label>
+        <label style="display:flex; align-items:center; gap:9px; padding:12px 14px; border-radius:14px; border:1px solid var(--border-subtle); background:var(--bg-glass-soft); cursor:pointer; font-size:0.84rem; font-weight:600;">
+          <input type="radio" name="payment_method" value="online" {% if payment_method == 'online' %}checked{% endif %}> Online Payment / UPI (Demo)
+        </label>
+      </div>
+
+      <button type="submit" class="bh-btn-twilight">
+        <i class="bi bi-check2-circle"></i>
+        <span>{% if user.is_authenticated %}Place Order (&#8377;{{ grand_total }}){% else %}Sign In to Place Order (&#8377;{{ grand_total }}){% endif %}</span>
+      </button>
+      <p style="margin:10px 0 0; font-size:0.74rem; color:var(--ink-muted); text-align:center;">
+        Online payment ippo demo mode aanu &mdash; placed orders <strong>Pending</strong> payment status-il save aakum.
+      </p>
+    </form>
+  </div>
+
+  <aside class="bh-glass-panel" style="padding:24px;">
+    <h2 style="margin:0 0 14px; font-size:1.05rem; font-weight:800; color:var(--ink-primary);">Price Summary</h2>
+    <div class="bh-summary-row">
+      <span>Subtotal ({{ total_qty }} item{{ total_qty|pluralize }})</span>
+      <strong style="color:var(--ink-primary);">&#8377;{{ subtotal }}</strong>
+    </div>
+    <div class="bh-summary-row">
+      <span>Delivery</span>
+      <strong style="color:{% if delivery_fee == 0 %}var(--accent-blue-ink){% else %}var(--ink-primary){% endif %};">
+        {% if delivery_fee == 0 %}FREE{% else %}&#8377;{{ delivery_fee }}{% endif %}
+      </strong>
+    </div>
+    <div class="bh-summary-row bh-summary-total">
+      <span>Total Payable</span>
+      <span>&#8377;{{ grand_total }}</span>
+    </div>
+    <a href="{% url 'cart' %}" style="display:block; text-align:center; margin-top:16px; font-size:0.8rem; font-weight:700; color:var(--accent-blue-ink); text-decoration:none;">
+      &larr; Back to Cart
+    </a>
+  </aside>
+</div>
+
+<script>
+  function toggleNewAddrFields() {
+    var box = document.getElementById("newAddressFields");
+    if (!box) return;
+    var checked = document.querySelector('input[name="address_id"]:checked');
+    var useNew = !checked || checked.value === "new";
+    box.style.display = useNew ? "grid" : "none";
+    box.querySelectorAll('[data-req="1"]').forEach(function (inp) {
+      inp.required = useNew;
+    });
+  }
+  document.addEventListener("DOMContentLoaded", toggleNewAddrFields);
+</script>
+{% endblock %}

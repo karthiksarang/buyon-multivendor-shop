@@ -1,0 +1,334 @@
+{% extends 'base_admin.html' %}
+{% block title %}HQ Admin Dashboard - Buyon{% endblock %}
+{% block content %}
+
+<section class="bh-seller-hero bh-reveal is-visible">
+  <div style="position:relative; z-index:2;">
+    <span class="bh-hero-eyebrow" style="margin-bottom:6px;">Marketplace Control</span>
+    <h1 class="bh-seller-hero-title">Buyon HQ Admin</h1>
+    <p class="bh-seller-hero-sub">
+      Approve sellers, tune commissions, moderate listings &amp; reviews, track orders, and process payouts.
+    </p>
+    <div class="bh-admin-strip">
+      <span class="bh-admin-stat-pill"><i class="bi bi-currency-rupee"></i>GMV: &#8377;{{ gross_gmv|floatformat:0 }}</span>
+      <span class="bh-admin-stat-pill"><i class="bi bi-percent"></i>Delivered Commission: &#8377;{{ platform_commission|floatformat:2 }}</span>
+      <span class="bh-admin-stat-pill"><i class="bi bi-chat-square-quote"></i>{{ total_reviews }} Reviews</span>
+    </div>
+  </div>
+
+  <div class="bh-seller-hero-actions">
+    <a href="{% url 'admin_users' %}?status=pending" class="bh-pill-action bh-pill-action-dark">
+      <i class="bi bi-check2-circle"></i>Review Sellers{% if pending_vendors_count %} ({{ pending_vendors_count }}){% endif %}
+    </a>
+    <a href="{% url 'admin_catalog_meta' %}" class="bh-pill-action">
+      <i class="bi bi-tags"></i>Categories &amp; Brands
+    </a>
+    <a href="{% url 'admin_payouts' %}" class="bh-pill-action">
+      <i class="bi bi-wallet2"></i>Payouts
+    </a>
+  </div>
+</section>
+
+<!-- 6 Clickable KPI Cards -->
+<div class="bh-admin-kpi-grid bh-reveal is-visible">
+  <a href="{% url 'admin_users' %}?tab=buyers" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Buyers</span>
+      <span class="bh-kpi-icon"><i class="bi bi-people"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ total_buyers }}</p>
+    <p class="bh-kpi-hint">Manage buyers &rarr;</p>
+  </a>
+
+  <a href="{% url 'admin_users' %}?tab=sellers" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">All Sellers</span>
+      <span class="bh-kpi-icon"><i class="bi bi-shop"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ total_vendors }}</p>
+    <p class="bh-kpi-hint">Manage sellers &rarr;</p>
+  </a>
+
+  <a href="{% url 'admin_users' %}?tab=sellers&status=pending" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Pending</span>
+      <span class="bh-kpi-icon is-peach"><i class="bi bi-hourglass-split"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ pending_vendors_count }}</p>
+    <p class="bh-kpi-hint">Awaiting approval &rarr;</p>
+  </a>
+
+  <a href="{% url 'admin_users' %}?tab=sellers&status=approved" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Approved</span>
+      <span class="bh-kpi-icon"><i class="bi bi-patch-check"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ approved_vendors_count }}</p>
+    <p class="bh-kpi-hint">Live stores &rarr;</p>
+  </a>
+
+  <a href="{% url 'admin_products' %}" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Products</span>
+      <span class="bh-kpi-icon"><i class="bi bi-box-seam"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ total_products }}</p>
+    <p class="bh-kpi-hint">Moderate catalog &rarr;</p>
+  </a>
+
+  <a href="{% url 'admin_orders' %}" class="bh-kpi-card">
+    <div class="bh-kpi-top">
+      <span class="bh-kpi-label">Orders</span>
+      <span class="bh-kpi-icon is-peach"><i class="bi bi-receipt"></i></span>
+    </div>
+    <p class="bh-kpi-value">{{ total_orders }}</p>
+    <p class="bh-kpi-hint">Track payments &rarr;</p>
+  </a>
+</div>
+
+<!-- 1. Pending Seller Approvals -->
+<section class="bh-glass-panel bh-reveal is-visible" style="padding:22px 24px; margin-bottom:22px;">
+  <div class="bh-section-head">
+    <h2 class="bh-section-title" style="font-size:1.15rem;">Pending Seller Approvals</h2>
+    <span class="bh-order-badge bh-state-low">{{ pending_vendors_count }} awaiting</span>
+  </div>
+  {% if pending_vendors %}
+    <div class="bh-seller-table-wrap">
+      <table class="bh-seller-table">
+        <thead>
+          <tr>
+            <th>Store Name</th>
+            <th>Owner</th>
+            <th>Location</th>
+            <th>Contact</th>
+            <th>Applied</th>
+            <th style="text-align:right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vendor in pending_vendors %}
+            <tr>
+              <td><strong style="color:var(--ink-primary);">{{ vendor.store_name }}</strong></td>
+              <td>{{ vendor.user.username }}</td>
+              <td>{{ vendor.city }}, {{ vendor.state }}</td>
+              <td style="font-size:0.76rem;">{{ vendor.contact_email }}<br><span style="color:var(--ink-muted);">{{ vendor.contact_phone }}</span></td>
+              <td style="font-size:0.76rem; color:var(--ink-muted);">{{ vendor.created_at|date:"d M Y" }}</td>
+              <td style="text-align:right; white-space:nowrap;">
+                <form method="post" action="{% url 'admin_approve_vendor' vendor.pk %}" class="inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{% url 'admin_dashboard' %}">
+                  <button type="submit" class="bh-btn-sm bh-btn-sm-primary">Approve</button>
+                </form>
+                <form method="post" action="{% url 'admin_reject_vendor' vendor.pk %}" class="inline" onsubmit="return confirm('Reject and disable {{ vendor.store_name|escapejs }}?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{% url 'admin_dashboard' %}">
+                  <button type="submit" class="bh-btn-sm bh-btn-sm-danger">Reject</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="margin:0; font-size:0.86rem; color:var(--ink-muted);">No pending seller applications right now.</p>
+  {% endif %}
+</section>
+
+<!-- 2. Approved / Disabled Sellers + Quick Shortcuts -->
+<div class="bh-seller-two-col" style="margin-bottom:22px;">
+  <section class="bh-glass-panel bh-reveal" style="padding:22px 24px;">
+    <div class="bh-section-head">
+      <h2 class="bh-section-title" style="font-size:1.05rem;">Approved Sellers</h2>
+      <span class="bh-order-badge bh-state-live">{{ approved_vendors_count }}</span>
+    </div>
+    {% for vendor in approved_vendors %}
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--border-subtle);">
+        <div>
+          <p style="margin:0; font-weight:700; font-size:0.88rem; color:var(--ink-primary);">{{ vendor.store_name }}</p>
+          <p style="margin:2px 0 0; font-size:0.73rem; color:var(--ink-muted);">{{ vendor.city }}, {{ vendor.state }} &middot; {{ vendor.commission_percent }}% fee</p>
+        </div>
+        <form method="post" action="{% url 'admin_reject_vendor' vendor.pk %}" style="margin:0;" onsubmit="return confirm('Disable {{ vendor.store_name|escapejs }}? Their products will hide from buyers.');">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'admin_dashboard' %}">
+          <button type="submit" class="bh-btn-sm bh-btn-sm-danger">Disable</button>
+        </form>
+      </div>
+    {% empty %}
+      <p style="margin:0; font-size:0.84rem; color:var(--ink-muted);">No approved sellers yet.</p>
+    {% endfor %}
+  </section>
+
+  <section class="bh-glass-panel bh-reveal" style="padding:22px 24px;">
+    <div class="bh-section-head">
+      <h2 class="bh-section-title" style="font-size:1.05rem;">Rejected / Disabled Sellers</h2>
+      <span class="bh-order-badge bh-state-hidden">{{ rejected_vendors_count }}</span>
+    </div>
+    {% for vendor in rejected_vendors %}
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--border-subtle);">
+        <div>
+          <p style="margin:0; font-weight:700; font-size:0.88rem; color:var(--ink-primary);">{{ vendor.store_name }}</p>
+          <p style="margin:2px 0 0; font-size:0.73rem; color:var(--ink-muted);">{{ vendor.user.username }} &middot; {{ vendor.city }}</p>
+        </div>
+        <form method="post" action="{% url 'admin_approve_vendor' vendor.pk %}" style="margin:0;">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'admin_dashboard' %}">
+          <button type="submit" class="bh-btn-sm bh-btn-sm-soft">Approve / Restore</button>
+        </form>
+      </div>
+    {% empty %}
+      <p style="margin:0; font-size:0.84rem; color:var(--ink-muted);">No disabled or rejected sellers.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<!-- 3. Recent Orders + Control Shortcuts -->
+<div class="bh-seller-split" style="margin-bottom:22px;">
+  <section class="bh-glass-panel bh-reveal" style="padding:22px 24px;">
+    <div class="bh-section-head">
+      <h2 class="bh-section-title" style="font-size:1.08rem;">Recent Orders</h2>
+      <a href="{% url 'admin_orders' %}" style="font-size:0.78rem; font-weight:700; color:var(--accent-blue-ink); text-decoration:none;">View all &rarr;</a>
+    </div>
+    {% if recent_orders %}
+      <div class="bh-seller-table-wrap">
+        <table class="bh-seller-table" style="min-width:480px;">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Customer</th>
+              <th>Total</th>
+              <th>Payment</th>
+              <th style="text-align:right;">Open</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in recent_orders %}
+              <tr>
+                <td>
+                  <a href="{% url 'admin_order_detail' o.id %}" style="font-weight:800; color:var(--ink-primary); text-decoration:none;">#{{ o.id }}</a>
+                  <div style="font-size:0.7rem; color:var(--ink-muted);">{{ o.created_at|date:"d M Y" }}</div>
+                </td>
+                <td>{{ o.shipping_full_name }}</td>
+                <td style="font-weight:800; color:var(--ink-primary);">&#8377;{{ o.total_amount }}</td>
+                <td><span class="bh-order-badge {% if o.payment_status == 'paid' %}bh-state-live{% elif o.payment_status == 'failed' %}bh-state-hidden{% else %}bh-state-low{% endif %}">{{ o.get_payment_status_display }}</span></td>
+                <td style="text-align:right;"><a href="{% url 'admin_order_detail' o.id %}" class="bh-btn-sm bh-btn-sm-ghost">Details</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="margin:0; font-size:0.84rem; color:var(--ink-muted);">No orders placed yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="bh-glass-panel bh-reveal" style="padding:22px 24px;">
+    <h2 class="bh-section-title" style="font-size:1.05rem; margin-bottom:14px;">Admin Tools</h2>
+    <div class="bh-quick-grid">
+      <a href="{% url 'admin_users' %}?tab=sellers" class="bh-quick-tile">
+        <i class="bi bi-shop" style="color:var(--accent-blue-ink);"></i><span>Sellers</span>
+      </a>
+      <a href="{% url 'admin_users' %}?tab=buyers" class="bh-quick-tile">
+        <i class="bi bi-people" style="color:var(--accent-blue-ink);"></i><span>Buyers</span>
+      </a>
+      <a href="{% url 'admin_catalog_meta' %}" class="bh-quick-tile">
+        <i class="bi bi-tags" style="color:var(--accent-peach-ink);"></i><span>Categories</span>
+      </a>
+      <a href="{% url 'admin_products' %}" class="bh-quick-tile">
+        <i class="bi bi-box-seam" style="color:var(--accent-blue-ink);"></i><span>Moderation</span>
+      </a>
+      <a href="{% url 'admin_payouts' %}" class="bh-quick-tile">
+        <i class="bi bi-wallet2" style="color:var(--accent-peach-ink);"></i><span>Payouts</span>
+      </a>
+      <a href="{% url 'admin_reviews' %}" class="bh-quick-tile">
+        <i class="bi bi-chat-square-quote" style="color:var(--ink-primary);"></i><span>Reviews</span>
+      </a>
+    </div>
+  </section>
+</div>
+
+<!-- 4. Products by Category -->
+<section class="bh-glass-panel bh-reveal" style="padding:22px 24px;">
+  <div class="bh-section-head">
+    <h2 class="bh-section-title" style="font-size:1.12rem;">All Products by Category</h2>
+    <a href="{% url 'admin_products' %}" style="font-size:0.78rem; font-weight:700; color:var(--accent-blue-ink); text-decoration:none;">Full moderation &rarr;</a>
+  </div>
+  {% for group in products_by_category %}
+    <div style="margin-bottom:22px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--border-subtle);">
+        <span class="bh-order-badge bh-state-live" style="font-size:0.66rem; text-transform:uppercase;">{{ group.parent_name }}</span>
+        <strong style="font-size:0.9rem; color:var(--ink-primary);">{{ group.category_name }}</strong>
+        <span style="font-size:0.72rem; color:var(--ink-muted);">({{ group.products|length }})</span>
+      </div>
+      <div class="bh-seller-table-wrap">
+        <table class="bh-seller-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Seller</th>
+              <th>Price</th>
+              <th>Status</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for product in group.products %}
+              <tr>
+                <td>
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <div class="bh-seller-thumb" style="width:44px; height:44px;">
+                      {% if product.primary_image %}
+                        <img src="{{ product.primary_image.image.url }}" alt="{{ product.name }}">
+                      {% else %}
+                        <i class="bi bi-image" style="color:var(--ink-muted);"></i>
+                      {% endif %}
+                    </div>
+                    <div>
+                      <a href="{% url 'product_detail' product.slug %}" target="_blank" style="font-weight:700; color:var(--ink-primary); text-decoration:none;">{{ product.name }}</a>
+                      {% if product.brand %}<div style="font-size:0.7rem; color:var(--ink-muted);">{{ product.brand.name }}</div>{% endif %}
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  {{ product.vendor.store_name }}
+                  {% if not product.vendor.is_approved or not product.vendor.user.is_active %}
+                    <div style="font-size:0.68rem; font-weight:700; color:var(--accent-peach-ink);">Seller not live</div>
+                  {% endif %}
+                </td>
+                <td>
+                  <strong style="color:var(--ink-primary);">&#8377;{{ product.selling_price }}</strong>
+                  <span style="font-size:0.72rem; color:var(--ink-muted); text-decoration:line-through; margin-left:4px;">&#8377;{{ product.mrp }}</span>
+                </td>
+                <td>
+                  {% if product.is_approved %}
+                    <span class="bh-order-badge bh-state-live">Approved</span>
+                  {% else %}
+                    <span class="bh-order-badge bh-state-hidden">Hidden</span>
+                  {% endif %}
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  {% if product.is_approved %}
+                    <form method="post" action="{% url 'admin_reject_product' product.pk %}" class="inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{% url 'admin_dashboard' %}">
+                      <button type="submit" class="bh-btn-sm bh-btn-sm-danger">Reject / Hide</button>
+                    </form>
+                  {% else %}
+                    <form method="post" action="{% url 'admin_approve_product' product.pk %}" class="inline">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{% url 'admin_dashboard' %}">
+                      <button type="submit" class="bh-btn-sm bh-btn-sm-primary">Approve</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% empty %}
+    <p style="margin:0; font-size:0.86rem; color:var(--ink-muted);">No products found.</p>
+  {% endfor %}
+</section>
+{% endblock %}

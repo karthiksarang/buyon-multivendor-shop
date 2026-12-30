@@ -1,0 +1,339 @@
+{% extends 'base_buyer.html' %}
+{% load static %}
+{% block title %}Buyon - Compare Prices & Shop Online{% endblock %}
+{% block content %}
+
+<section class="bh-sky-hero bh-reveal is-visible" id="bhHeroSlideshow" aria-roledescription="carousel" aria-label="Recommended products slideshow">
+  <div class="bh-hero-arch" aria-hidden="true"></div>
+
+  <div class="bh-hero-top">
+    <div>
+      <span class="bh-hero-eyebrow">Modern Shopping</span>
+      <h1 class="bh-hero-title">Finds for a<br>Better Life</h1>
+      <p class="bh-hero-sub">
+        Explore handpicked products from verified sellers, compare live Price Index scores, save favorites, and shop smoothly.
+      </p>
+    </div>
+
+    {% if hero_slides %}
+      <div class="bh-hero-pedestal">
+        <div class="bh-pedestal-slider">
+          {% for slide in hero_slides %}
+            <a href="{% url 'product_detail' slide.product.slug %}"
+               class="bh-pedestal-slide {% if forloop.first %}is-active{% endif %}"
+               aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}"
+               title="View {{ slide.product.name }}">
+              {% if slide.product.primary_image %}
+                <img src="{{ slide.product.primary_image.image.url }}" alt="{{ slide.product.name }}">
+              {% else %}
+                <span style="font-size:0.86rem; font-weight:700; color:#6A6785;">No Image</span>
+              {% endif %}
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="bh-hero-bottom">
+    <div class="bh-search-card">
+      <h2 class="bh-search-card-title">Find Your<br>Next Favorite</h2>
+
+      <form method="get" action="{% url 'home' %}" class="bh-search-pill">
+        <i class="bi bi-search bh-lead-icon"></i>
+        <input
+          id="heroSearchInput"
+          type="text"
+          name="q"
+          class="bh-bare-input"
+          value="{{ query }}"
+          placeholder="Search by product, brand or category"
+        >
+        <button type="submit" class="bh-search-go" aria-label="Search">
+          <i class="bi bi-arrow-right"></i>
+        </button>
+      </form>
+
+      {% if recent_searches %}
+        <div class="bh-recent-searches">
+          <span class="bh-recent-lbl"><i class="bi bi-clock-history"></i> Recent:</span>
+          {% for term in recent_searches|slice:":4" %}
+            <a href="{% url 'home' %}?q={{ term|urlencode }}" class="bh-recent-chip">{{ term }}</a>
+          {% endfor %}
+          <form method="post" action="{% url 'clear_search_history' %}" style="margin:0; display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="bh-recent-clear" title="Clear recent searches">Clear</button>
+          </form>
+        </div>
+      {% endif %}
+
+      <div class="bh-stat-strip">
+        {% if preview_thumbs %}
+          <div class="bh-avatar-stack">
+            {% for thumb in preview_thumbs %}
+              <div class="bh-avatar-item">
+                <img src="{{ thumb.url }}" alt="{{ thumb.alt }}">
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <div>
+          <p class="bh-stat-num">{{ total_live_count }}+</p>
+          <p class="bh-stat-lbl">Curated Products</p>
+        </div>
+      </div>
+    </div>
+
+    {% if hero_slides %}
+      <div class="bh-spotlight-card">
+        <div class="bh-spot-topbar">
+          {% with first=hero_slides.0 %}
+            <span class="bh-reason-pill is-{{ first.reason_tone }}" id="bhSlideReason">
+              <i class="bi {{ first.reason_icon }}"></i>
+              <span>{{ first.reason_label }}</span>
+            </span>
+          {% endwith %}
+
+          {% if hero_slides|length > 1 %}
+            <div class="bh-slide-controls">
+              <span class="bh-slide-counter" id="bhSlideCounter">1 / {{ hero_slides|length }}</span>
+              <button type="button" class="bh-slide-nav-btn" id="bhSlidePrev" aria-label="Previous product">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <button type="button" class="bh-slide-nav-btn" id="bhSlideNext" aria-label="Next product">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="bh-spotlight-track">
+          {% for slide in hero_slides %}
+            {% with fp=slide.product fpi=slide.pi %}
+              <div class="bh-spotlight-slide {% if forloop.first %}is-active{% endif %}"
+                   aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}"
+                   data-reason="{{ slide.reason_label }}"
+                   data-icon="{{ slide.reason_icon }}"
+                   data-tone="{{ slide.reason_tone }}">
+                <div class="bh-spot-head">
+                  <div style="display:flex; align-items:flex-start; gap:12px; min-width:0;">
+                    <a href="{% url 'product_detail' fp.slug %}" class="bh-spot-mini-thumb" aria-label="Open {{ fp.name }}">
+                      {% if fp.primary_image %}
+                        <img src="{{ fp.primary_image.image.url }}" alt="{{ fp.name }}">
+                      {% endif %}
+                    </a>
+                    <div style="min-width:0;">
+                      <h3 class="bh-spot-title">{{ fp.name }}</h3>
+                      <p class="bh-spot-sub">
+                        <i class="bi bi-shop"></i>
+                        {% if fp.brand %}{{ fp.brand.name }} &middot; {% endif %}{{ fp.vendor.store_name }}
+                      </p>
+                    </div>
+                  </div>
+                  <a href="{% url 'product_detail' fp.slug %}" class="bh-circle-arrow" aria-label="Open {{ fp.name }}">
+                    <i class="bi bi-arrow-up-right"></i>
+                  </a>
+                </div>
+
+                <div class="bh-spot-metrics">
+                  <div class="bh-spot-metric">
+                    <i class="bi bi-currency-rupee"></i>
+                    <span>&#8377;{{ fp.selling_price }}</span>
+                  </div>
+                  <div class="bh-spot-metric">
+                    <i class="bi bi-percent"></i>
+                    <span>{% if fp.discount_percent %}{{ fp.discount_percent }}% Off{% else %}MRP{% endif %}</span>
+                  </div>
+                  <div class="bh-spot-metric">
+                    <i class="bi bi-graph-down-arrow"></i>
+                    <span>{% if fpi %}PI {{ fpi.index }}{% else %}Verified{% endif %}</span>
+                  </div>
+                </div>
+
+                <div class="bh-spotlight-actions">
+                  <form method="post" action="{% url 'toggle_wishlist' fp.id %}" class="js-like-form" data-product-id="{{ fp.id }}">
+                    {% csrf_token %}
+                    <button type="submit" class="bh-like-fab {% if fp.id in liked_ids %}is-liked{% endif %}" aria-label="Like {{ fp.name }}" aria-pressed="{% if fp.id in liked_ids %}true{% else %}false{% endif %}">
+                      <i class="bi {% if fp.id in liked_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'add_to_cart' fp.id %}" class="js-cart-form">
+                    {% csrf_token %}
+                    <button type="submit" class="bh-btn-cart">
+                      <i class="bi bi-cart-plus"></i>Add to Cart
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'buy_now' fp.id %}" class="bh-spot-buy-form">
+                    {% csrf_token %}
+                    <button type="submit" class="bh-btn-buy">
+                      <i class="bi bi-lightning-charge-fill"></i>Buy Now
+                    </button>
+                  </form>
+                </div>
+              </div>
+            {% endwith %}
+          {% endfor %}
+        </div>
+
+        {% if hero_slides|length > 1 %}
+          <div class="bh-slide-dots" role="tablist" aria-label="Choose spotlight product">
+            {% for slide in hero_slides %}
+              <button type="button"
+                      class="bh-slide-dot {% if forloop.first %}is-active{% endif %}"
+                      role="tab"
+                      aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                      aria-label="Slide {{ forloop.counter }}: {{ slide.product.name }}">
+                <span></span>
+              </button>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Category Filter Pills -->
+<div id="catalog-section" class="bh-pill-row" style="scroll-margin-top:96px;">
+  <a href="{% url 'home' %}{% if query %}?q={{ query|urlencode }}{% endif %}"
+     class="bh-cat-pill {% if not selected_category %}active{% endif %}">
+    <i class="bi bi-grid"></i>All Categories
+  </a>
+  {% for cat in parent_categories %}
+    <a href="{% url 'home' %}?category={{ cat.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if price_range %}&price={{ price_range }}{% endif %}{% if sort_by and sort_by != 'featured' %}&sort={{ sort_by }}{% endif %}"
+       class="bh-cat-pill {% if selected_category.id == cat.id or selected_category.parent_id == cat.id %}active{% endif %}">
+      {{ cat.name }}
+    </a>
+  {% endfor %}
+</div>
+
+{% if subcategories_for_pills %}
+  <div class="bh-pill-row" style="margin-bottom:18px; padding-left:4px;">
+    {% for sub in subcategories_for_pills %}
+      <a href="{% url 'home' %}?category={{ sub.slug }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if price_range %}&price={{ price_range }}{% endif %}{% if sort_by and sort_by != 'featured' %}&sort={{ sort_by }}{% endif %}"
+         class="bh-sub-pill {% if selected_category.id == sub.id %}active{% endif %}">
+        {{ sub.name }}
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if query or selected_category or price_range or sort_by != 'featured' %}
+  <div class="bh-glass-panel bh-filter-bar">
+    <div>
+      Showing <strong style="color:var(--ink-primary);">{{ products|length }}</strong> product{{ products|length|pluralize }}
+      {% if selected_category %} in <strong style="color:var(--ink-primary);">{{ selected_category.name }}</strong>{% endif %}
+      {% if query %} matching <strong style="color:var(--ink-primary);">"{{ query }}"</strong>{% endif %}
+      {% if price_range %} &middot; filtered by price{% endif %}
+    </div>
+    <a href="{% url 'home' %}" style="font-size:0.78rem; font-weight:700; color:var(--accent-peach-ink); text-decoration:none;">
+      <i class="bi bi-x-circle me-1"></i>Clear filters
+    </a>
+  </div>
+{% endif %}
+
+<!-- Categorised Product Sections -->
+{% for section in grouped_categories %}
+  <section class="bh-reveal" style="margin-bottom:38px;">
+    <div class="bh-section-head">
+      <h2 class="bh-section-title">{{ section.parent.name }}</h2>
+      <span class="bh-count-chip">{{ section.total }} item{{ section.total|pluralize }}</span>
+    </div>
+
+    {% for sub in section.subgroups %}
+      <div style="margin-bottom:26px;">
+        {% if sub.category.id != section.parent.id %}
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:0.78rem; font-weight:700; letter-spacing:0.09em; text-transform:uppercase; color:var(--ink-muted);">
+              {{ sub.category.name }}
+            </h3>
+            <a href="{% url 'home' %}?category={{ sub.category.slug }}" style="font-size:0.76rem; font-weight:700; color:var(--accent-blue-ink); text-decoration:none;">
+              View {{ sub.category.name }} <i class="bi bi-arrow-right"></i>
+            </a>
+          </div>
+        {% endif %}
+
+        <div class="bh-product-grid">
+          {% for product in sub.products %}
+            <article class="bh-card">
+              <div class="bh-img-stage">
+                {% if product.discount_percent %}
+                  <span class="bh-discount-badge">{{ product.discount_percent }}% OFF</span>
+                {% endif %}
+                <form method="post" action="{% url 'toggle_wishlist' product.id %}" class="bh-like-overlay js-like-form" data-product-id="{{ product.id }}">
+                  {% csrf_token %}
+                  <button type="submit" class="bh-like-fab {% if product.id in liked_ids %}is-liked{% endif %}" title="{% if product.id in liked_ids %}Remove from Liked{% else %}Like product{% endif %}" aria-pressed="{% if product.id in liked_ids %}true{% else %}false{% endif %}">
+                    <i class="bi {% if product.id in liked_ids %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+                  </button>
+                </form>
+                <a href="{% url 'product_detail' product.slug %}" class="bh-img-link">
+                  {% if product.primary_image %}
+                    <img src="{{ product.primary_image.image.url }}" alt="{{ product.name }}">
+                  {% else %}
+                    <span style="font-size:0.78rem; color:#6A6785;">No Image</span>
+                  {% endif %}
+                </a>
+              </div>
+
+              <div class="bh-card-body">
+                <a href="{% url 'product_detail' product.slug %}" class="bh-card-info-link">
+                  <p class="bh-card-meta">
+                    {% if product.brand %}{{ product.brand.name }} &middot; {% endif %}{{ product.vendor.store_name }}
+                  </p>
+                  <h4 class="bh-card-title">{{ product.name }}</h4>
+
+                  <div class="bh-price-row">
+                    <span class="bh-price-now">&#8377;{{ product.selling_price }}</span>
+                    {% if product.discount_percent %}
+                      <span class="bh-price-mrp">&#8377;{{ product.mrp }}</span>
+                    {% endif %}
+                  </div>
+
+                  {% with pi=product.get_price_index %}
+                    {% if pi %}
+                      <span class="bh-pi-pill {% if pi.diff_percent == 0 %}bh-pi-even{% elif pi.is_cheaper %}bh-pi-good{% else %}bh-pi-high{% endif %}">
+                        <i class="bi {% if pi.diff_percent == 0 %}bi-dash-circle{% elif pi.is_cheaper %}bi-arrow-down-circle-fill{% else %}bi-arrow-up-circle-fill{% endif %}"></i>
+                        PI {{ pi.index }}
+                        {% if pi.diff_percent == 0 %}
+                          &middot; Avg
+                        {% elif pi.is_cheaper %}
+                          &middot; {{ pi.diff_percent }}% below
+                        {% else %}
+                          &middot; {{ pi.diff_percent }}% above
+                        {% endif %}
+                      </span>
+                    {% endif %}
+                  {% endwith %}
+                </a>
+
+                <div class="bh-card-actions">
+                  <form method="post" action="{% url 'add_to_cart' product.id %}" class="js-cart-form">
+                    {% csrf_token %}
+                    <button type="submit" class="bh-btn-cart">
+                      <i class="bi bi-cart-plus"></i>Cart
+                    </button>
+                  </form>
+                  <form method="post" action="{% url 'buy_now' product.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="bh-btn-buy">
+                      <i class="bi bi-lightning-charge-fill"></i>Buy Now
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+{% empty %}
+  <div class="bh-glass-panel p-12 text-center">
+    <i class="bi bi-search" style="font-size:1.8rem; color:var(--ink-muted);"></i>
+    <p style="font-weight:700; color:var(--ink-primary); margin-top:10px;">No products match these filters.</p>
+    <a href="{% url 'home' %}" class="bh-pill-action bh-pill-action-dark" style="margin-top:14px;">Reset filters</a>
+  </div>
+{% endfor %}
+
+<script src="{% static 'js/hero_slideshow.js' %}?v=1" defer></script>
+{% endblock %}

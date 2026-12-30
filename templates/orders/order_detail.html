@@ -1,0 +1,110 @@
+{% extends 'base_buyer.html' %}
+{% block title %}Order #{{ order.id }} - Buyon{% endblock %}
+{% block content %}
+<div class="bh-section-head">
+  <div>
+    <a href="{% url 'my_orders' %}" style="font-size:0.78rem; font-weight:700; color:var(--accent-blue-ink); text-decoration:none;">
+      &larr; Back to My Orders
+    </a>
+    <h1 class="bh-section-title" style="margin-top:4px;">Order #{{ order.id }}</h1>
+  </div>
+  <span class="bh-count-chip">{{ order.created_at|date:"d M Y, h:i A" }}</span>
+</div>
+
+<div class="bh-cart-layout">
+  <div style="display:grid; gap:18px;">
+    {% for so in suborders %}
+      <div class="bh-glass-panel" style="padding:20px 24px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-bottom:12px; border-bottom:1px solid var(--border-subtle);">
+          <div>
+            <p style="margin:0; font-size:0.95rem; font-weight:800; color:var(--ink-primary);">
+              <i class="bi bi-shop me-1"></i>{{ so.vendor.store_name }}
+            </p>
+            <p style="margin:2px 0 0; font-size:0.74rem; color:var(--ink-muted);">Shipment #{{ so.id }}</p>
+          </div>
+          <span class="bh-order-badge bh-status-{{ so.status }}">{{ so.get_status_display }}</span>
+        </div>
+
+        {% for item in so.items.all %}
+          <div class="bh-cart-row" style="grid-template-columns:64px minmax(0,1fr) auto;">
+            <div class="bh-cart-thumb" style="width:64px; height:64px;">
+              {% if item.product and item.product.primary_image %}
+                <img src="{{ item.product.primary_image.image.url }}" alt="{{ item.product_name }}">
+              {% else %}
+                <span style="font-size:0.66rem; color:#6A6785;">Item</span>
+              {% endif %}
+            </div>
+            <div>
+              {% if item.product %}
+                <a href="{% url 'product_detail' item.product.slug %}" style="text-decoration:none; font-weight:700; font-size:0.92rem; color:var(--ink-primary);">
+                  {{ item.product_name }}
+                </a>
+              {% else %}
+                <strong style="font-size:0.92rem; color:var(--ink-primary);">{{ item.product_name }}</strong>
+              {% endif %}
+              <p style="margin:3px 0 0; font-size:0.76rem; color:var(--ink-muted);">
+                Qty: {{ item.quantity }} &times; &#8377;{{ item.unit_price }}
+                {% if item.variant_label %} &middot; {{ item.variant_label }}{% endif %}
+              </p>
+            </div>
+            <strong style="color:var(--ink-primary);">&#8377;{{ item.line_total }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <aside style="display:grid; gap:16px;">
+    <div class="bh-glass-panel" style="padding:22px;">
+      <h2 style="margin:0 0 12px; font-size:1.02rem; font-weight:800; color:var(--ink-primary);">Payment &amp; Totals</h2>
+      <div class="bh-summary-row">
+        <span>Method</span>
+        <strong style="color:var(--ink-primary);">{{ order.get_payment_method_display }}</strong>
+      </div>
+      <div class="bh-summary-row">
+        <span>Payment Status</span>
+        <strong style="color:var(--accent-blue-ink);">{{ order.get_payment_status_display }}</strong>
+      </div>
+      <div class="bh-summary-row">
+        <span>Subtotal</span>
+        <strong style="color:var(--ink-primary);">&#8377;{{ order.subtotal }}</strong>
+      </div>
+      {% if order.discount_amount > 0 %}
+        <div class="bh-summary-row">
+          <span>Discount</span>
+          <strong style="color:var(--accent-blue-ink);">-&#8377;{{ order.discount_amount }}</strong>
+        </div>
+      {% endif %}
+      <div class="bh-summary-row">
+        <span>Delivery</span>
+        <strong style="color:{% if delivery_fee == 0 %}var(--accent-blue-ink){% else %}var(--ink-primary){% endif %};">
+          {% if delivery_fee == 0 %}FREE{% else %}&#8377;{{ delivery_fee }}{% endif %}
+        </strong>
+      </div>
+      <div class="bh-summary-row bh-summary-total">
+        <span>Total</span>
+        <span>&#8377;{{ order.total_amount }}</span>
+      </div>
+
+      {% if can_cancel %}
+        <form method="post" action="{% url 'cancel_order' order.id %}" style="margin-top:16px;" onsubmit="return confirm('Cancel Order #{{ order.id }} and restore stock?');">
+          {% csrf_token %}
+          <button type="submit" class="bh-remove-btn" style="width:100%; padding:10px 14px; font-size:0.8rem;">
+            <i class="bi bi-x-circle me-1"></i>Cancel Order
+          </button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div class="bh-glass-panel" style="padding:22px;">
+      <h2 style="margin:0 0 10px; font-size:1.02rem; font-weight:800; color:var(--ink-primary);">Delivery Address</h2>
+      <p style="margin:0; font-size:0.85rem; line-height:1.6; color:var(--ink-body);">
+        <strong style="color:var(--ink-primary);">{{ order.shipping_full_name }}</strong><br>
+        {{ order.shipping_address_text }}<br>
+        {{ order.shipping_city }}, {{ order.shipping_state }} - {{ order.shipping_pincode }}<br>
+        <span style="color:var(--ink-muted);">Phone: {{ order.shipping_phone }}</span>
+      </p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base_admin.html' %}
+{% block title %}Review Moderation - Buyon HQ Admin{% endblock %}
+{% block content %}
+<div class="bh-section-head" style="flex-wrap:wrap;">
+  <div>
+    <h1 class="bh-section-title"><i class="bi bi-chat-square-quote me-2"></i>Review Moderation</h1>
+    <p style="margin:3px 0 0; font-size:0.82rem; color:var(--ink-muted);">Hide abusive reviews or remove spam permanently.</p>
+  </div>
+  <form method="get" action="{% url 'admin_reviews' %}" style="display:flex; gap:8px;">
+    {% if filter_mode != 'all' %}<input type="hidden" name="filter" value="{{ filter_mode }}">{% endif %}
+    <input type="text" name="q" value="{{ query }}" class="bh-field-input" placeholder="Product, buyer, comment..." style="width:220px;">
+    <button type="submit" class="bh-btn-sm bh-btn-sm-primary" style="padding:9px 14px;">Search</button>
+  </form>
+</div>
+
+<div class="bh-pill-row" style="margin-bottom:16px;">
+  <a href="{% url 'admin_reviews' %}" class="bh-cat-pill {% if filter_mode == 'all' %}active{% endif %}">All Reviews</a>
+  <a href="{% url 'admin_reviews' %}?filter=visible" class="bh-cat-pill {% if filter_mode == 'visible' %}active{% endif %}">Visible</a>
+  <a href="{% url 'admin_reviews' %}?filter=hidden" class="bh-cat-pill {% if filter_mode == 'hidden' %}active{% endif %}">Hidden</a>
+</div>
+
+<div style="display:grid; gap:14px;">
+  {% for rev in reviews %}
+    <article class="bh-glass-panel" style="padding:20px 24px;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+          <span class="bh-order-badge" style="background:var(--twilight-deep); color:var(--ink-inverse);">{{ rev.rating }} &#9733;</span>
+          <a href="{% url 'product_detail' rev.product.slug %}" target="_blank" style="font-weight:800; color:var(--ink-primary); text-decoration:none;">{{ rev.product.name }}</a>
+          <span style="font-size:0.76rem; color:var(--ink-muted);">by @{{ rev.buyer.username }} &middot; {{ rev.created_at|date:"d M Y" }}</span>
+          {% if rev.is_hidden %}
+            <span class="bh-order-badge bh-state-hidden">Hidden</span>
+          {% else %}
+            <span class="bh-order-badge bh-state-live">Visible</span>
+          {% endif %}
+        </div>
+        <div style="display:inline-flex; gap:6px;">
+          <form method="post" action="{% url 'admin_review_toggle' rev.pk %}" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="bh-btn-sm {% if rev.is_hidden %}bh-btn-sm-soft{% else %}bh-btn-sm-peach{% endif %}">
+              {% if rev.is_hidden %}Unhide{% else %}Hide{% endif %}
+            </button>
+          </form>
+          <form method="post" action="{% url 'admin_review_delete' rev.pk %}" class="inline" onsubmit="return confirm('Delete review #{{ rev.id }} permanently?');">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="bh-btn-sm bh-btn-sm-danger"><i class="bi bi-trash3"></i></button>
+          </form>
+        </div>
+      </div>
+      <p style="margin:0; font-size:0.88rem; color:var(--ink-body); line-height:1.55;">{{ rev.comment|default:"(No written comment)" }}</p>
+      {% if rev.seller_reply %}
+        <p style="margin:8px 0 0; padding:8px 12px; border-radius:12px; background:var(--bg-glass-soft); font-size:0.8rem; color:var(--ink-muted);">
+          <strong style="color:var(--ink-primary);">Seller Reply ({{ rev.product.vendor.store_name }}):</strong> {{ rev.seller_reply }}
+        </p>
+      {% endif %}
+    </article>
+  {% empty %}
+    <div class="bh-glass-panel p-12 text-center">
+      <i class="bi bi-chat-square-quote" style="font-size:2rem; color:var(--ink-muted);"></i>
+      <p style="font-weight:700; color:var(--ink-primary); margin-top:10px;">No reviews found.</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

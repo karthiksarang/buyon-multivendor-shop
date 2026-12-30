@@ -1,0 +1,92 @@
+{% extends 'base_seller.html' %}
+{% block title %}Incoming Orders - Buyon Seller Hub{% endblock %}
+{% block content %}
+<div class="bh-section-head" style="flex-wrap:wrap;">
+  <div>
+    <h1 class="bh-section-title"><i class="bi bi-receipt-cutoff me-2"></i>Incoming Orders</h1>
+    <p style="margin:3px 0 0; font-size:0.82rem; color:var(--ink-muted);">Accept, pack, ship, deliver, or reject shipments. Rejecting restores variant stock automatically.</p>
+  </div>
+  <form method="get" action="{% url 'seller_orders' %}" style="display:flex; gap:8px; align-items:center;">
+    {% if status_filter != 'all' %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+    <input type="text" name="q" value="{{ query }}" class="bh-field-input" placeholder="Order #, buyer, product..." style="width:220px;">
+    <button type="submit" class="bh-btn-sm bh-btn-sm-primary" style="padding:9px 14px;">Search</button>
+  </form>
+</div>
+
+<div class="bh-pill-row" style="margin-bottom:18px;">
+  {% for code, label in status_choices %}
+    <a href="{% url 'seller_orders' %}?status={{ code }}{% if query %}&q={{ query|urlencode }}{% endif %}" class="bh-cat-pill {% if status_filter == code %}active{% endif %}">
+      {{ label }}
+    </a>
+  {% endfor %}
+</div>
+
+{% if order_rows %}
+  <div class="bh-glass-panel bh-reveal is-visible" style="padding:12px 20px;">
+    <div class="bh-seller-table-wrap">
+      <table class="bh-seller-table">
+        <thead>
+          <tr>
+            <th>Shipment</th>
+            <th>Customer</th>
+            <th>Items</th>
+            <th>Earning</th>
+            <th>Status</th>
+            <th style="text-align:right;">Quick Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in order_rows %}
+            {% with so=row.so %}
+            <tr>
+              <td>
+                <a href="{% url 'seller_order_detail' so.id %}" style="font-weight:800; color:var(--ink-primary); text-decoration:none;">
+                  #{{ so.id }}
+                </a>
+                <div style="font-size:0.72rem; color:var(--ink-muted);">Order #{{ so.order_id }} &middot; {{ so.created_at|date:"d M Y" }}</div>
+              </td>
+              <td>
+                <strong style="color:var(--ink-primary);">{{ so.order.shipping_full_name }}</strong>
+                <div style="font-size:0.72rem; color:var(--ink-muted);">{{ so.order.shipping_city }}, {{ so.order.shipping_state }}</div>
+              </td>
+              <td>
+                <strong style="color:var(--ink-primary);">{{ row.item_count }} unit{{ row.item_count|pluralize }}</strong>
+                <div style="font-size:0.72rem; color:var(--ink-muted);">
+                  {{ so.order.get_payment_method_display }}
+                </div>
+              </td>
+              <td>
+                <strong style="color:var(--ink-primary);">&#8377;{{ so.vendor_earning }}</strong>
+                <div style="font-size:0.7rem; color:var(--ink-muted);">Comm: &#8377;{{ so.commission_amount }}</div>
+              </td>
+              <td>
+                <span class="bh-order-badge bh-status-{{ so.status }}">{{ so.get_status_display }}</span>
+              </td>
+              <td style="text-align:right;">
+                <div style="display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                  {% for next_st, label, cls in row.actions %}
+                    <form method="post" action="{% url 'seller_order_status' so.id %}" style="margin:0;" {% if next_st == 'rejected' or next_st == 'cancelled' or next_st == 'refunded' %}onsubmit="return confirm('{{ label }} for Shipment #{{ so.id }}? Stock will be restored.');"{% endif %}>
+                      {% csrf_token %}
+                      <input type="hidden" name="status" value="{{ next_st }}">
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      <button type="submit" class="bh-btn-sm {{ cls }}">{{ label }}</button>
+                    </form>
+                  {% endfor %}
+                  <a href="{% url 'seller_order_detail' so.id %}" class="bh-btn-sm bh-btn-sm-ghost">Details</a>
+                </div>
+              </td>
+            </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="bh-glass-panel p-12 text-center">
+    <i class="bi bi-receipt" style="font-size:2rem; color:var(--ink-muted);"></i>
+    <p style="font-weight:700; color:var(--ink-primary); margin-top:10px;">No shipments match this filter.</p>
+    <a href="{% url 'seller_orders' %}" class="bh-pill-action bh-pill-action-dark" style="margin-top:14px;">Show All Orders</a>
+  </div>
+{% endif %}
+{% endblock %}

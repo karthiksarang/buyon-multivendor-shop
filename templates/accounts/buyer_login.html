@@ -1,0 +1,30 @@
+{% extends 'base_buyer.html' %}
+{% block title %}Sign In - Buyon{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-xl shadow-sm border border-gray-200 p-6 mt-6">
+  <h2 class="text-2xl font-bold text-gray-900">Sign In</h2>
+  <p class="text-sm text-gray-500 mt-1">Access your Buyon orders, addresses, and wishlist.</p>
+
+  <form method="post" class="mt-5 space-y-4">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="bg-red-50 text-red-700 text-sm p-3 rounded-md border border-red-200">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {% for field in form %}
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<p class="text-xs text-red-600 mt-1">{{ field.errors|join:", " }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="w-full bg-[#febd69] hover:bg-[#f3a847] text-[#131921] font-semibold py-2.5 rounded-md text-sm">
+      Sign In
+    </button>
+  </form>
+
+  <p class="text-sm text-gray-600 text-center mt-5">
+    New to Buyon?
+    <a href="{% url 'buyer_register' %}" class="text-amber-700 hover:underline font-semibold">Create account</a>
+  </p>
+</div>
+{% endblock %}

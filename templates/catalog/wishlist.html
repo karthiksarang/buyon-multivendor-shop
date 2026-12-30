@@ -1,0 +1,64 @@
+{% extends 'base_buyer.html' %}
+{% block title %}Liked Products - Buyon{% endblock %}
+{% block content %}
+<div class="bh-section-head">
+  <h1 class="bh-section-title"><i class="bi bi-heart-fill me-2" style="color:#9E2438;"></i>Liked Products</h1>
+  <span class="bh-count-chip">{{ products|length }} saved</span>
+</div>
+
+{% if products %}
+  <div class="bh-product-grid bh-wishlist-grid">
+    {% for product in products %}
+      <article class="bh-card">
+        <div class="bh-img-stage">
+          {% if product.discount_percent %}
+            <span class="bh-discount-badge">{{ product.discount_percent }}% OFF</span>
+          {% endif %}
+          <form method="post" action="{% url 'toggle_wishlist' product.id %}" class="bh-like-overlay js-like-form" data-product-id="{{ product.id }}" data-remove-on-unlike="1">
+            {% csrf_token %}
+            <button type="submit" class="bh-like-fab is-liked" title="Remove from Liked" aria-pressed="true">
+              <i class="bi bi-heart-fill"></i>
+            </button>
+          </form>
+          <a href="{% url 'product_detail' product.slug %}" class="bh-img-link">
+            {% if product.primary_image %}
+              <img src="{{ product.primary_image.image.url }}" alt="{{ product.name }}">
+            {% else %}
+              <span style="font-size:0.78rem; color:#6A6785;">No Image</span>
+            {% endif %}
+          </a>
+        </div>
+        <div class="bh-card-body">
+          <a href="{% url 'product_detail' product.slug %}" class="bh-card-info-link">
+            <p class="bh-card-meta">{% if product.brand %}{{ product.brand.name }} &middot; {% endif %}{{ product.vendor.store_name }}</p>
+            <h3 class="bh-card-title">{{ product.name }}</h3>
+            <div class="bh-price-row">
+              <span class="bh-price-now">&#8377;{{ product.selling_price }}</span>
+              {% if product.discount_percent %}
+                <span class="bh-price-mrp">&#8377;{{ product.mrp }}</span>
+              {% endif %}
+            </div>
+          </a>
+          <div class="bh-card-actions">
+            <form method="post" action="{% url 'add_to_cart' product.id %}" class="js-cart-form">
+              {% csrf_token %}
+              <button type="submit" class="bh-btn-cart"><i class="bi bi-cart-plus"></i>Cart</button>
+            </form>
+            <form method="post" action="{% url 'buy_now' product.id %}">
+              {% csrf_token %}
+              <button type="submit" class="bh-btn-buy"><i class="bi bi-lightning-charge-fill"></i>Buy Now</button>
+            </form>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="bh-glass-panel p-12 text-center">
+    <i class="bi bi-heart" style="font-size:2rem; color:var(--ink-muted);"></i>
+    <p style="font-weight:700; color:var(--ink-primary); margin-top:10px;">No liked products yet.</p>
+    <p style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">Tap the heart icon on any product to save it here.</p>
+    <a href="{% url 'home' %}" class="bh-pill-action bh-pill-action-dark" style="margin-top:16px;">Browse Products</a>
+  </div>
+{% endif %}
+{% endblock %}
